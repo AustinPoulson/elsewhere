@@ -894,6 +894,14 @@ h1 em {
   max-width: 280px;
   color: #a8b896;
 }
+.accrete-readout {
+  margin-top: 6px;
+  font-size: 10px;
+  letter-spacing: 0;
+  line-height: 1.45;
+  max-width: 280px;
+  color: #b8a878;
+}
 .trace-readout {
   margin-top: 6px;
   font-size: 10px;
@@ -1033,6 +1041,7 @@ h1 em {
   .remain-slump-readout,
   .locked-return-readout,
   .precipitate-readout,
+  .accrete-readout,
   .trace-readout {
     font-size: 9px;
     max-width: min(280px, calc(100vw - 48px));

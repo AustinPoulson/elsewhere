@@ -18,6 +18,7 @@ function previousRevision(world: World): Record<string, unknown> {
   delete previous.ecologyLedger.strandlineSettled;
   delete previous.ecologyLedger.strandlineLeached;
   delete previous.ecologyLedger.precipitated;
+  delete previous.ecologyLedger.accreted;
   return previous;
 }
 
@@ -76,7 +77,7 @@ describe('mineral seam snapshot revision', () => {
         w.schemaRevision = 13;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
       (w) => {
         w.seamAccrued = 2;

@@ -36,6 +36,7 @@ function previousRevision(world: World): Record<string, unknown> {
   delete previous.ecologyLedger.strandlineSettled;
   delete previous.ecologyLedger.strandlineLeached;
   delete previous.ecologyLedger.precipitated;
+  delete previous.ecologyLedger.accreted;
   return previous;
 }
 
@@ -191,7 +192,7 @@ describe('away-trace snapshot revision', () => {
         w.schemaRevision = 14;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
       (w) => {
         w.awayTraces = Array.from({ length: TRACE_MARK_CAP + 1 }, () => sampleTrace(0));

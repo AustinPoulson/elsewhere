@@ -131,6 +131,7 @@ describe('loose color precipitation', () => {
     expect(report.conservationCheck.seamBalanced).toBe(true);
     expect(report.conservationCheck.tidePartitioned).toBe(true);
     expect(report.conservationCheck.precipitationBalanced).toBe(true);
+    expect(report.conservationCheck.accretionBalanced).toBe(true);
     expect(report.ledger.precipitated).toBeGreaterThan(0);
   });
 });

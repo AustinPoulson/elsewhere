@@ -141,6 +141,7 @@ function revision3(world: World): Record<string, any> {
     'strandlineSettled',
     'strandlineLeached',
     'precipitated',
+    'accreted',
   ])
     delete result.ecologyLedger[key];
   return result;
@@ -215,6 +216,7 @@ describe('reedwell snapshot revision', () => {
       'strandlineSettled',
       'strandlineLeached',
       'precipitated',
+      'accreted',
     ]) {
       expect(oldLedger[key]).toBe(0);
       delete oldLedger[key];
@@ -414,7 +416,7 @@ describe('reedwell snapshot revision', () => {
         w.nextId += 7;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
     ];
     for (const key of reedwellLedgerKeys) {

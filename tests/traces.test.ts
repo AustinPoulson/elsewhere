@@ -63,6 +63,7 @@ const quietResources: ResourceSnapshot = {
   deepPigment: 0,
   strandlinePigment: 0,
   precipitated: 0,
+  accreted: 0,
 };
 
 function facts(overrides: Partial<Parameters<typeof composeAwayTraces>[0]> = {}) {
@@ -250,7 +251,7 @@ describe('catch-up writes traces into the save without touching ledgers', () => 
   });
 
   it('stores unfaded marks in revision 15 without changing the simulated world', () => {
-    expect(SCHEMA_REVISION).toBe(22);
+    expect(SCHEMA_REVISION).toBe(23);
     const world = createWorld(1);
     const live = createWorld(1);
     expect(world.awayTraces).toEqual([]);

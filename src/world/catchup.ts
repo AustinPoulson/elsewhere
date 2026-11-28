@@ -1,4 +1,5 @@
 import { describeDeepChange, pigmentInDeep, remainsInDeep } from './environment/depth';
+import { describeAccretionChange } from './environment/nest-accretion';
 import { describePrecipitationChange } from './environment/precipitation';
 import { describeStrandlineChange, pigmentOnStrandline } from './environment/strandline';
 import { describeSeamChange, seamRemaining } from './environment/mineral-seam';
@@ -67,6 +68,7 @@ export interface ResourceSnapshot {
   deepPigment: number;
   strandlinePigment: number;
   precipitated: number;
+  accreted: number;
 }
 
 export interface CatchUpJournal {
@@ -152,6 +154,7 @@ export function resourceSnapshot(world: World): ResourceSnapshot {
     deepPigment: pigmentInDeep(world) + remainsInDeep(world),
     strandlinePigment: pigmentOnStrandline(world),
     precipitated: world.ecologyLedger.precipitated,
+    accreted: world.ecologyLedger.accreted,
   };
 }
 
@@ -368,6 +371,8 @@ export function composeJournal(
     if (strandlineLine) lines.push(strandlineLine);
     const precipitationLine = describePrecipitationChange(before.precipitated, after.precipitated);
     if (precipitationLine) lines.push(precipitationLine);
+    const accretionLine = describeAccretionChange(before.accreted, after.accreted);
+    if (accretionLine) lines.push(accretionLine);
   }
 
   for (const species of SPECIES) {

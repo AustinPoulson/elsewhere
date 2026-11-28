@@ -180,6 +180,7 @@ function previous(world: World): Record<string, any> {
     'strandlineSettled',
     'strandlineLeached',
     'precipitated',
+    'accreted',
   ])
     delete result.ecologyLedger[key];
   return result;
@@ -285,6 +286,7 @@ describe('siltstitcher snapshot revision', () => {
       'strandlineSettled',
       'strandlineLeached',
       'precipitated',
+      'accreted',
     ]) {
       expect(oldLedger[key]).toBe(0);
       delete oldLedger[key];
@@ -577,7 +579,7 @@ describe('siltstitcher snapshot revision', () => {
         w.siltstitchers = Array.from({ length: 7 }, () => ({ ...w.siltstitchers[0], id: w.nextId++ }));
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
       (w) => {
         delete w.siltstitchers[0].parentId;
@@ -696,6 +698,7 @@ describe('siltstitcher snapshot revision', () => {
     delete previous.ecologyLedger.strandlineSettled;
     delete previous.ecologyLedger.strandlineLeached;
     delete previous.ecologyLedger.precipitated;
+    delete previous.ecologyLedger.accreted;
     previous.siltstitchers = previous.siltstitchers.map(
       ({ parentId: _parentId, nextBirthAt: _nextBirthAt, ...rest }: Record<string, unknown>) => rest,
     );

@@ -12,10 +12,12 @@ function previousRevision(world: World): Record<string, unknown> {
     strandlineSettled?: number;
     strandlineLeached?: number;
     precipitated?: number;
+    accreted?: number;
   };
   delete ledger.strandlineSettled;
   delete ledger.strandlineLeached;
   delete ledger.precipitated;
+  delete ledger.accreted;
   return previous;
 }
 
@@ -84,7 +86,7 @@ describe('strandline snapshot revision', () => {
         w.schemaRevision = 20;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
       (w) => {
         (w.ecologyLedger as { strandlineSettled: number }).strandlineSettled = -1;

@@ -45,6 +45,7 @@ const quietResources: ResourceSnapshot = {
   deepPigment: 0,
   strandlinePigment: 0,
   precipitated: 0,
+  accreted: 0,
 };
 
 describe('catch-up planning', () => {

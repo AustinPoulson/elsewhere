@@ -34,6 +34,7 @@ function previousRevision(world: World): Record<string, unknown> {
     'strandlineSettled',
     'strandlineLeached',
     'precipitated',
+    'accreted',
   ])
     delete previous.ecologyLedger[key];
   for (const collection of [
@@ -165,7 +166,7 @@ describe('heritable trait snapshot revision', () => {
         delete w.ecologyLedger.ambientHarvested;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
       (w) => {
         w.schemaRevision = 8;

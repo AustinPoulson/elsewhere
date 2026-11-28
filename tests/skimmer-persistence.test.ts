@@ -326,7 +326,7 @@ describe('prism snapshot revision', () => {
         w.nextId += 7;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
     ];
     for (const change of changes) {
@@ -375,6 +375,7 @@ describe('prism snapshot revision', () => {
     delete previous.ecologyLedger.strandlineSettled;
     delete previous.ecologyLedger.strandlineLeached;
     delete previous.ecologyLedger.precipitated;
+    delete previous.ecologyLedger.accreted;
     previous.skimmers = previous.skimmers.map(
       ({ parentId: _parentId, nextBirthAt: _nextBirthAt, ...rest }: Record<string, unknown>) => rest,
     );

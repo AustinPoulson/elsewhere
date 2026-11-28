@@ -54,6 +54,7 @@ function revision6(world: World): Record<string, any> {
     'strandlineSettled',
     'strandlineLeached',
     'precipitated',
+    'accreted',
   ])
     delete old.ecologyLedger[key];
   return old;
@@ -280,6 +281,7 @@ describe('glass limpet snapshot revision', () => {
     delete previous.ecologyLedger.strandlineSettled;
     delete previous.ecologyLedger.strandlineLeached;
     delete previous.ecologyLedger.precipitated;
+    delete previous.ecologyLedger.accreted;
     previous.glassLimpets = previous.glassLimpets.map(
       ({ parentId: _parentId, nextBirthAt: _nextBirthAt, ...rest }: Record<string, unknown>) => rest,
     );

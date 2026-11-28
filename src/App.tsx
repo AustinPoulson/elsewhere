@@ -36,8 +36,9 @@ import { inDeepWater } from './world/environment/depth';
 import { inStrandline, strandlineNote } from './world/environment/strandline';
 import { MINERAL_SEAM } from './world/environment/mineral-seam';
 import { lockedColorReturning } from './world/environment/locked-return';
-import { looseColorSettling } from './world/environment/precipitation';
+import { settledColorAccreting } from './world/environment/nest-accretion';
 import { unusedNestsSlumping } from './world/environment/nest-slump';
+import { looseColorSettling } from './world/environment/precipitation';
 import { unusedRemainsSlumping } from './world/environment/remain-slump';
 import { getSeason } from './world/environment/seasons';
 import { tideNote } from './world/environment/tide';
@@ -1351,6 +1352,11 @@ export function App() {
             Loose color is settling into grains.
           </div>
         ) : null}
+        {settledColorAccreting(worldRef.current) ? (
+          <div className="accrete-readout" aria-live="polite">
+            Nests are gathering settled color.
+          </div>
+        ) : null}
         {visibleAwayTraces(awayTraces, stats.elapsed).length > 0 ? (
           <div className="trace-readout" aria-live="polite">
             Faint marks remain from time away.
@@ -1930,6 +1936,18 @@ export function App() {
                       cap. The pool does this while cut off at low tide; the sea does it away from the north mouth; the
                       deep basin stays still even when the mouth is open. Grain color comes out of loose pigment;
                       nothing is granted. The observations list names the settling while it happens.
+                    </p>
+                  </div>
+                </div>
+                <div className="guide-entry">
+                  <span className="entry-number">27</span>
+                  <div>
+                    <h3>Nests gather settled color</h3>
+                    <p>
+                      In still, calm water, coarse grains near an unused nest slowly accrete onto that nest until it
+                      holds a payable stake. Occupied homes and nests that can already pay a founder are left alone.
+                      Grain color comes out of already-paid sediment; nothing is granted. The observations list names
+                      the gathering while it happens.
                     </p>
                   </div>
                 </div>

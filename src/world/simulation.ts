@@ -25,6 +25,7 @@ import {
 } from './habitat';
 import { applyTide, beginTideStep, initializeSea, pigmentInSea, seaBodyCount } from './environment/tide';
 import { compactStrandline, leachStrandline, pigmentOnStrandline, strandlineBodyCount } from './environment/strandline';
+import { accreteSettledColor } from './environment/nest-accretion';
 import { precipitateLooseColor } from './environment/precipitation';
 import { CALM_LIGHT_REACH, lightReachAt } from './weather';
 import { applyCurrentDrift } from './currents';
@@ -239,6 +240,7 @@ export function createWorld(seed = 20261006): World {
       strandlineSettled: 0,
       strandlineLeached: 0,
       precipitated: 0,
+      accreted: 0,
     },
     seed: normalizedSeed,
     randomState: normalizedSeed,
@@ -533,6 +535,7 @@ export function stepWorld(world: World, dt = FIXED_STEP): void {
   slumpUnusedRemains(world);
   returnLockedColor(world);
   precipitateLooseColor(world);
+  accreteSettledColor(world);
   syncAttachedCargoMites(world);
   for (const light of world.lights) {
     light.age += dt;

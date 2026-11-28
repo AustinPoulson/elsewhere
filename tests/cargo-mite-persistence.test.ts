@@ -39,6 +39,7 @@ function previousRevision(world: World): Record<string, any> {
     'strandlineSettled',
     'strandlineLeached',
     'precipitated',
+    'accreted',
   ])
     delete previous.ecologyLedger[key];
   return previous;

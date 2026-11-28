@@ -6,8 +6,9 @@ import { SCHEMA_REVISION, type World } from '../src/world/types';
 function previousRevision(world: World): Record<string, unknown> {
   const previous = structuredClone(world) as unknown as Record<string, unknown>;
   previous.schemaRevision = 21;
-  const ledger = previous.ecologyLedger as { precipitated?: number };
+  const ledger = previous.ecologyLedger as { precipitated?: number; accreted?: number };
   delete ledger.precipitated;
+  delete ledger.accreted;
   return previous;
 }
 
@@ -35,6 +36,7 @@ describe('precipitation snapshot revision', () => {
     });
     expect(migrated.sediment).toHaveLength(grainCount);
     expect(migrated.ecologyLedger.precipitated).toBe(0);
+    expect(migrated.ecologyLedger.accreted).toBe(0);
     expect(JSON.stringify(old)).toBe(source);
     expect(restoreWorld(serializeWorld(migrated))).toEqual(migrated);
   });
@@ -60,7 +62,7 @@ describe('precipitation snapshot revision', () => {
         w.schemaRevision = 21;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
       (w) => {
         (w.ecologyLedger as { precipitated: number }).precipitated = -1;

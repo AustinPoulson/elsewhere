@@ -17,6 +17,7 @@ function previousRevision(world: World): Record<string, unknown> {
     strandlineSettled?: number;
     strandlineLeached?: number;
     precipitated?: number;
+    accreted?: number;
   };
   delete ledger.tidePigmentIn;
   delete ledger.tidePigmentOut;
@@ -25,6 +26,7 @@ function previousRevision(world: World): Record<string, unknown> {
   delete ledger.strandlineSettled;
   delete ledger.strandlineLeached;
   delete ledger.precipitated;
+  delete ledger.accreted;
   return previous;
 }
 
@@ -91,7 +93,7 @@ describe('tide snapshot revision', () => {
         w.schemaRevision = 19;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
       (w) => {
         (w.ecologyLedger as { tideArrivals: number }).tideArrivals = -1;

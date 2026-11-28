@@ -42,6 +42,7 @@ const quietResources: ResourceSnapshot = {
   deepPigment: 0,
   strandlinePigment: 0,
   precipitated: 0,
+  accreted: 0,
 };
 
 describe('mineral seam physics', () => {

@@ -22,6 +22,7 @@ function previousRevision(world: World): Record<string, unknown> {
   delete (previous.ecologyLedger as { strandlineSettled?: number }).strandlineSettled;
   delete (previous.ecologyLedger as { strandlineLeached?: number }).strandlineLeached;
   delete (previous.ecologyLedger as { precipitated?: number }).precipitated;
+  delete (previous.ecologyLedger as { accreted?: number }).accreted;
   return previous;
 }
 
@@ -88,7 +89,7 @@ describe('catch-up snapshot revision', () => {
         w.schemaRevision = 10;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
     ];
     for (const edit of edits) {

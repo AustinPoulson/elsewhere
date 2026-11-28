@@ -249,6 +249,7 @@ const SEAM_LEDGER_KEYS = ['seamDissolved'] as const;
 const TIDE_LEDGER_KEYS = ['tidePigmentIn', 'tidePigmentOut', 'tideArrivals', 'tideDepartures'] as const;
 const STRANDLINE_LEDGER_KEYS = ['strandlineSettled', 'strandlineLeached'] as const;
 const PRECIPITATION_LEDGER_KEYS = ['precipitated'] as const;
+const ACCRETION_LEDGER_KEYS = ['accreted'] as const;
 
 function ledger(
   value: unknown,
@@ -264,6 +265,7 @@ function ledger(
   tide: boolean,
   strandline: boolean,
   precipitation: boolean,
+  accretion: boolean,
 ): boolean {
   return (
     record(value) &&
@@ -303,7 +305,10 @@ function ledger(
       : STRANDLINE_LEDGER_KEYS.every((key) => !(key in value))) &&
     (precipitation
       ? PRECIPITATION_LEDGER_KEYS.every((key) => range(value[key], 0, MAX_NUMBER))
-      : PRECIPITATION_LEDGER_KEYS.every((key) => !(key in value)))
+      : PRECIPITATION_LEDGER_KEYS.every((key) => !(key in value))) &&
+    (accretion
+      ? ACCRETION_LEDGER_KEYS.every((key) => range(value[key], 0, MAX_NUMBER))
+      : ACCRETION_LEDGER_KEYS.every((key) => !(key in value)))
   );
 }
 
@@ -580,7 +585,8 @@ function marlgrub(value: unknown, elapsed: number, nextId: number, withTraits = 
 }
 
 type PrePrismOrganism = Omit<Organism, 'pigmentCredit'>;
-type Revision21Ledger = Omit<EcologyLedger, (typeof PRECIPITATION_LEDGER_KEYS)[number]>;
+type Revision22Ledger = Omit<EcologyLedger, (typeof ACCRETION_LEDGER_KEYS)[number]>;
+type Revision21Ledger = Omit<Revision22Ledger, (typeof PRECIPITATION_LEDGER_KEYS)[number]>;
 type Revision20Ledger = Omit<Revision21Ledger, (typeof STRANDLINE_LEDGER_KEYS)[number]>;
 type Revision19Ledger = Omit<Revision20Ledger, (typeof TIDE_LEDGER_KEYS)[number]>;
 type Revision13Ledger = Omit<Revision19Ledger, (typeof SEAM_LEDGER_KEYS)[number]>;
@@ -594,7 +600,11 @@ type RainbellLedger = Omit<Revision6Ledger, (typeof SILTSTITCHER_LEDGER_KEYS)[nu
 type ReedwellLedger = Omit<RainbellLedger, (typeof RAINBELL_LEDGER_KEYS)[number]>;
 type PrismLedger = Omit<ReedwellLedger, (typeof REEDWELL_LEDGER_KEYS)[number]>;
 type Revision18GlassLimpet = Omit<GlassLimpet, 'parentId' | 'nextBirthAt'>;
-type Revision21World = Omit<World, 'schemaRevision' | 'ecologyLedger'> & {
+type Revision22World = Omit<World, 'schemaRevision' | 'ecologyLedger'> & {
+  schemaRevision: 22;
+  ecologyLedger: Revision22Ledger;
+};
+type Revision21World = Omit<Revision22World, 'schemaRevision' | 'ecologyLedger'> & {
   schemaRevision: 21;
   ecologyLedger: Revision21Ledger;
 };
@@ -959,13 +969,24 @@ function migrateRevision20To21(previous: Revision20World): Revision21World {
   };
 }
 
-function migrateRevision21To22(previous: Revision21World): World {
+function migrateRevision21To22(previous: Revision21World): Revision22World {
   return {
     ...previous,
     schemaRevision: 22,
     ecologyLedger: {
       ...previous.ecologyLedger,
       precipitated: 0,
+    },
+  };
+}
+
+function migrateRevision22To23(previous: Revision22World): World {
+  return {
+    ...previous,
+    schemaRevision: 23,
+    ecologyLedger: {
+      ...previous.ecologyLedger,
+      accreted: 0,
     },
   };
 }
@@ -997,13 +1018,13 @@ export function restoreWorld(input: string): World | null {
 
   if (
     (parsed.version === 3 &&
-      (!integer(parsed.schemaRevision, 1, 22) || !weatherCall(parsed.weatherCall, parsed.elapsed))) ||
+      (!integer(parsed.schemaRevision, 1, 23) || !weatherCall(parsed.weatherCall, parsed.elapsed))) ||
     (parsed.version !== 3 && ('schemaRevision' in parsed || 'weatherCall' in parsed || 'currents' in parsed))
   )
     return null;
   syncTide(parsed.elapsed as number);
   let currents: Current[] = [];
-  if (parsed.version === 3 && integer(parsed.schemaRevision, 2, 22)) {
+  if (parsed.version === 3 && integer(parsed.schemaRevision, 2, 23)) {
     if (
       !Array.isArray(parsed.currents) ||
       parsed.currents.length > MAX_CURRENTS ||
@@ -1013,7 +1034,8 @@ export function restoreWorld(input: string): World | null {
     currents = parsed.currents as Current[];
   } else if ('currents' in parsed) return null;
 
-  const precipitationRevision = parsed.version === 3 && parsed.schemaRevision === 22;
+  const accretionRevision = parsed.version === 3 && parsed.schemaRevision === 23;
+  const precipitationRevision = parsed.version === 3 && (parsed.schemaRevision === 22 || accretionRevision);
   const strandlineRevision = parsed.version === 3 && (parsed.schemaRevision === 21 || precipitationRevision);
   const tideRevision = parsed.version === 3 && (parsed.schemaRevision === 20 || strandlineRevision);
   const limpetLineageRevision = parsed.version === 3 && (parsed.schemaRevision === 19 || tideRevision);
@@ -1071,6 +1093,7 @@ export function restoreWorld(input: string): World | null {
         tideRevision,
         strandlineRevision,
         precipitationRevision,
+        accretionRevision,
       )
     )
       return null;
@@ -1690,36 +1713,51 @@ export function restoreWorld(input: string): World | null {
             ecologyLedger: { ...(parsed.ecologyLedger as Revision21Ledger) },
           }
         : migrateRevision20To21(revision20);
-    return precipitationRevision
+    const revision22: Revision22World = accretionRevision
       ? {
           ...revision21,
           schemaRevision: 22,
+          ecologyLedger: { ...(parsed.ecologyLedger as Revision22Ledger) },
+        }
+      : parsed.schemaRevision === 22
+        ? {
+            ...revision21,
+            schemaRevision: 22,
+            ecologyLedger: { ...(parsed.ecologyLedger as Revision22Ledger) },
+          }
+        : migrateRevision21To22(revision21);
+    return accretionRevision
+      ? {
+          ...revision22,
+          schemaRevision: 23,
           ecologyLedger: { ...(parsed.ecologyLedger as EcologyLedger) },
         }
-      : migrateRevision21To22(revision21);
+      : migrateRevision22To23(revision22);
   }
   let legacy: LegacyWorld = { ...ecology, version: parsed.version };
   if (legacy.version === 1) legacy = migrateV1ToV2(legacy);
-  return migrateRevision21To22(
-    migrateRevision20To21(
-      migrateRevision19To20(
-        migrateRevision18To19(
-          migrateRevision17To18(
-            migrateRevision16To17(
-              migrateRevision15To16(
-                migrateRevision14To15(
-                  migrateRevision13To14(
-                    migrateRevision12To13(
-                      migrateRevision11To12(
-                        migrateRevision10To11(
-                          migrateRevision9To10(
-                            migrateRevision8To9(
-                              migrateRevision7To8(
-                                migrateRevision6To7(
-                                  migrateRevision5To6(
-                                    migrateRevision4To5(
-                                      migrateRevision3To4(
-                                        migrateRevision2To3(migrateRevision1To2(migrateV2ToV3(legacy))),
+  return migrateRevision22To23(
+    migrateRevision21To22(
+      migrateRevision20To21(
+        migrateRevision19To20(
+          migrateRevision18To19(
+            migrateRevision17To18(
+              migrateRevision16To17(
+                migrateRevision15To16(
+                  migrateRevision14To15(
+                    migrateRevision13To14(
+                      migrateRevision12To13(
+                        migrateRevision11To12(
+                          migrateRevision10To11(
+                            migrateRevision9To10(
+                              migrateRevision8To9(
+                                migrateRevision7To8(
+                                  migrateRevision6To7(
+                                    migrateRevision5To6(
+                                      migrateRevision4To5(
+                                        migrateRevision3To4(
+                                          migrateRevision2To3(migrateRevision1To2(migrateV2ToV3(legacy))),
+                                        ),
                                       ),
                                     ),
                                   ),

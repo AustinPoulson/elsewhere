@@ -149,6 +149,7 @@ describe('fossil burial', () => {
         deepPigment: 0,
         strandlinePigment: 0,
         precipitated: 0,
+        accreted: 0,
       },
       {
         loosePigment: 1,
@@ -161,6 +162,7 @@ describe('fossil burial', () => {
         deepPigment: 0,
         strandlinePigment: 0,
         precipitated: 0,
+        accreted: 0,
       },
       80,
     );

@@ -180,7 +180,7 @@ describe('versioned weather calls', () => {
         delete world.schemaRevision;
       },
       (world) => {
-        world.schemaRevision = 23;
+        world.schemaRevision = 24;
       },
       (world) => {
         world.weatherCall = null;
