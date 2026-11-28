@@ -1927,9 +1927,10 @@ export function App() {
                     <p>
                       In still, calm water a small fraction of loose pigment slowly precipitates onto the nearest
                       underfilled coarse grain in the same basin, or forms a new grain only within the existing grain
-                      cap. The pool does this while cut off at low tide; the sea does it away from the north mouth; the
-                      deep basin stays still even when the mouth is open. Grain color comes out of loose pigment;
-                      nothing is granted. The observations list names the settling while it happens.
+                      cap. The sea keeps its own grain cap. Wrack on the strandline is left intact. The pool does this
+                      while cut off at low tide; the sea does it away from the north mouth; the deep basin stays still
+                      even when the mouth is open. Grain color comes out of loose pigment; nothing is granted. The
+                      observations list names the settling while it happens.
                     </p>
                   </div>
                 </div>

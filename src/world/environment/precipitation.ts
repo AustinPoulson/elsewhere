@@ -1,15 +1,17 @@
 import { confinePosition } from '../geometry';
-import { containingPool, inSea, mouthSegment, tideConnectedAt } from '../habitat';
+import { containingPool, inSea, mouthSegment, SEA_POOL, tideConnectedAt } from '../habitat';
 import { SPECIES_CATALOG } from '../species/catalog';
 import { blendHue, MIN_SEDIMENT_GRAIN, safeId } from '../species/resources';
-import { LIMITS, type HabitatPool, type Point, type Sediment, type World } from '../types';
+import { LIMITS, SEA_SEDIMENT_CAP, type HabitatPool, type Point, type Sediment, type World } from '../types';
 import { effectiveWeather } from '../weather';
 import { DEEP_BASIN, inDeep } from './depth';
+import { inStrandline } from './strandline';
 
 export const PRECIPITATION = {
   amount: 0.008,
   coarse: SPECIES_CATALOG.glassLimpet.coarseThreshold,
   grainCap: LIMITS.sediment,
+  seaGrainCap: SEA_SEDIMENT_CAP,
 } as const;
 
 function nearMouth(point: Point): boolean {
@@ -26,7 +28,20 @@ function basinOf(point: Point): HabitatPool | null {
   return containingPool(point.x, point.y);
 }
 
+function isWrack(point: Point): boolean {
+  return inStrandline(point.x, point.y);
+}
+
+export function seaSedimentCount(world: Pick<World, 'sediment'>): number {
+  let count = 0;
+  for (const grain of world.sediment) {
+    if (inSea(grain.x, grain.y)) count += 1;
+  }
+  return count;
+}
+
 export function inStillWater(world: World, x: number, y: number): boolean {
+  if (isWrack({ x, y })) return false;
   if (nearMouth({ x, y })) return false;
   if (inDeep(x, y)) return true;
   if (effectiveWeather(world).intensity > 0) return false;
@@ -58,7 +73,7 @@ function nearestUnderfilled(world: World, source: Sediment, coarseOnly: boolean)
   let nearest: Sediment | undefined;
   let distance = Infinity;
   for (const grain of world.sediment) {
-    if (grain.id === source.id || !underfilled(grain)) continue;
+    if (grain.id === source.id || !underfilled(grain) || isWrack(grain)) continue;
     if (coarseOnly && !isCoarse(grain)) continue;
     if (!sameBasin(source, grain)) continue;
     const candidate = Math.hypot(grain.x - source.x, grain.y - source.y);
@@ -103,18 +118,36 @@ function toward(from: Point, dest: Point): Point {
   return { x: from.x + (dx / dist) * step, y: from.y + (dy / dist) * step };
 }
 
+function offWrack(point: Point): Point {
+  let hops = 0;
+  while (isWrack(point) && hops < 8) {
+    point.x = SEA_POOL.x + (point.x - SEA_POOL.x) * 0.62;
+    point.y = SEA_POOL.y + (point.y - SEA_POOL.y) * 0.62;
+    confinePosition(point, 6);
+    hops += 1;
+  }
+  return point;
+}
+
 function nucleatePoint(source: Point): Point {
   const dest = inDeep(source.x, source.y) ? { x: DEEP_BASIN.x, y: DEEP_BASIN.y } : (basinOf(source) ?? source);
   const point = toward(source, dest);
   confinePosition(point, 6);
-  return point;
+  return offWrack(point);
+}
+
+export function canNucleate(world: World, source: Point): boolean {
+  if (world.sediment.length >= PRECIPITATION.grainCap || !safeId(world)) return false;
+  if (inSea(source.x, source.y) && seaSedimentCount(world) >= PRECIPITATION.seaGrainCap) return false;
+  return true;
 }
 
 function nucleateGrain(world: World, source: Sediment): number {
-  if (world.sediment.length >= PRECIPITATION.grainCap || !safeId(world)) return 0;
+  if (!canNucleate(world, source)) return 0;
   const moved = Math.min(source.strength, Math.max(PRECIPITATION.amount, MIN_SEDIMENT_GRAIN));
   if (moved < MIN_SEDIMENT_GRAIN) return 0;
   const point = nucleatePoint(source);
+  if (isWrack(point) || (inSea(source.x, source.y) && !inSea(point.x, point.y))) return 0;
   world.sediment.push({
     id: world.nextId++,
     x: point.x,
@@ -136,7 +169,7 @@ export function looseColorSettling(world: World): boolean {
   for (const grain of world.sediment) {
     if (!isFine(grain) || !inStillWater(world, grain.x, grain.y)) continue;
     if (receivingGrain(world, grain)) return true;
-    if (world.sediment.length < PRECIPITATION.grainCap && grain.strength >= MIN_SEDIMENT_GRAIN) return true;
+    if (canNucleate(world, grain) && grain.strength >= MIN_SEDIMENT_GRAIN) return true;
   }
   return false;
 }
@@ -151,6 +184,19 @@ export function heldSedimentPigment(world: Pick<World, 'sediment'>): number {
   let total = 0;
   for (const grain of world.sediment) total += grain.strength;
   return total;
+}
+
+export function precipitationEventCount(tick: number): number {
+  if (!Number.isSafeInteger(tick) || tick < 5) return 0;
+  return Math.floor((tick - 5) / 6) + 1;
+}
+
+export function precipitationConserved(world: Pick<World, 'tick' | 'sediment' | 'ecologyLedger'>): boolean {
+  const precipitated = world.ecologyLedger.precipitated;
+  if (!Number.isFinite(precipitated) || precipitated < 0) return false;
+  if (!Number.isFinite(heldSedimentPigment(world))) return false;
+  const maxMoved = precipitationEventCount(world.tick) * (PRECIPITATION.amount + MIN_SEDIMENT_GRAIN);
+  return precipitated <= maxMoved + 1e-9;
 }
 
 export function precipitateLooseColor(world: World): void {
