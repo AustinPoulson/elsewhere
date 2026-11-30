@@ -44,6 +44,7 @@ describe('founding report', () => {
     expect(stock.coarseAnywhere).toBe(2);
     expect(stock.payableRemains).toBe(1);
     expect(stock.richNests).toBe(1);
+    expect(stock.grainHomes).toBeGreaterThanOrEqual(0);
   });
 
   it('does not spend pigment when the harness is only watching', () => {

@@ -94,6 +94,7 @@ export const SPECIES_CATALOG = {
     homeFringeReach: 32,
     destinationFringeReach: 16,
     deliveryMergeReach: 12,
+    gatherReach: 160,
   },
   glassLimpet: {
     cap: GLASS_LIMPET_CAP,

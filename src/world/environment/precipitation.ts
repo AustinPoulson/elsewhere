@@ -153,6 +153,19 @@ export function heldSedimentPigment(world: Pick<World, 'sediment'>): number {
   return total;
 }
 
+export function precipitationEventCount(tick: number): number {
+  if (!Number.isSafeInteger(tick) || tick < 5) return 0;
+  return Math.floor((tick - 5) / 6) + 1;
+}
+
+export function precipitationConserved(world: Pick<World, 'tick' | 'sediment' | 'ecologyLedger'>): boolean {
+  const precipitated = world.ecologyLedger.precipitated;
+  if (!Number.isFinite(precipitated) || precipitated < 0) return false;
+  if (!Number.isFinite(heldSedimentPigment(world))) return false;
+  const maxMoved = precipitationEventCount(world.tick) * (PRECIPITATION.amount + MIN_SEDIMENT_GRAIN);
+  return precipitated <= maxMoved + 1e-9;
+}
+
 export function precipitateLooseColor(world: World): void {
   if (world.tick % 6 !== 5) return;
   const fines: Sediment[] = [];

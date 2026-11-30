@@ -16,6 +16,7 @@ import { fossilsInDeep, inDeep, pigmentInDeep, remainsInDeep } from '../src/worl
 import { inInletPool, inOpeningPool, inSea } from '../src/world/habitat';
 import { seasonName, YEAR_DAYS, YEAR_SECONDS, type SeasonName } from '../src/world/environment/seasons';
 import { pigmentInSea, pigmentOnShore, tideConnectedAt, tideNameAt } from '../src/world/environment/tide';
+import { precipitationConserved } from '../src/world/environment/precipitation';
 import { inStrandline, pigmentOnStrandline } from '../src/world/environment/strandline';
 import { FIXED_STEP, type FossilSource, type Traits, type World } from '../src/world/types';
 import * as fs from 'node:fs';
@@ -694,8 +695,8 @@ export function runHarness(config: HarnessConfig): HarnessReport {
         world.ecologyLedger.strandlineSettled >= 0 &&
         world.ecologyLedger.strandlineLeached >= 0 &&
         pigmentOnStrandline(world) <= pigmentInSea(world) + 1e-9,
-      precipitationBalanced: Number.isFinite(world.ecologyLedger.precipitated) && world.ecologyLedger.precipitated >= 0,
-      note: 'Remains created equal held plus consumed plus decayed. Fossil pigment equals fossils formed; it is paid remain color, not a new population. Seam remaining plus accrued plus dissolved equals the finite vein. Tide pigment in and out are transfers of already-paid color, not new pigment. Strandline settled and leached are transfers of color that crossed the mouth, not new pigment; held wrack is a subset of sea pigment. Precipitation is a transfer of already-paid loose pigment onto grains, not new color. Daylight and visitor light correlate with pigment rather than matching because of the energy floor, fade, and night.',
+      precipitationBalanced: precipitationConserved(world),
+      note: 'Remains created equal held plus consumed plus decayed. Fossil pigment equals fossils formed; it is paid remain color, not a new population. Seam remaining plus accrued plus dissolved equals the finite vein. Tide pigment in and out are transfers of already-paid color, not new pigment. Strandline settled and leached are transfers of color that crossed the mouth, not new pigment; held wrack is a subset of sea pigment. Precipitation is a transfer of already-paid loose pigment onto grains, not new color: the ledger cannot exceed the tick-phase pour budget. Daylight and visitor light correlate with pigment rather than matching because of the energy floor, fade, and night.',
     },
   };
 }
@@ -837,7 +838,7 @@ export function printReport(report: HarnessReport): void {
       `   ${kind.padEnd(14)}: ${tally.accepted}/${tally.polls} accepted, cap ${tally.cap} rest ${tally.rest} budget ${tally.budget} no-offer ${tally.noOffer} no-resource ${tally.noResource}, last ${last}`,
     );
   }
-  console.log('   Founding stock (coarse shore grains, payable remains >= 0.2, nests >= 1.5)');
+  console.log('   Founding stock (coarse shore grains, payable remains >= 0.2, nests >= 1.5, still-water grain homes)');
   const stockSamples = [
     0,
     Math.floor(report.foundingStock.length / 4),
@@ -845,12 +846,14 @@ export function printReport(report: HarnessReport): void {
     Math.floor((3 * report.foundingStock.length) / 4),
     report.foundingStock.length - 1,
   ];
-  console.log('   Time       | shore coarse n/pigment | shore pig | coarse | remains n/pig | rich nests | fossils');
+  console.log(
+    '   Time       | shore coarse n/pigment | shore pig | coarse | remains n/pig | rich nests | grain homes | fossils',
+  );
   for (const i of stockSamples) {
     const stock = report.foundingStock[i];
     if (!stock) continue;
     console.log(
-      `   ${formatTime(stock.worldTime).padEnd(10)} | ${String(stock.coarseShore).padStart(2)} / ${stock.coarseShorePigment.toFixed(2).padStart(5)}          | ${stock.shorePigment.toFixed(2).padStart(6)}    | ${String(stock.coarseAnywhere).padStart(4)}   | ${String(stock.payableRemains).padStart(2)} / ${stock.remainPigment.toFixed(2).padStart(5)}    | ${String(stock.richNests).padStart(2)} / ${stock.nestPigment.toFixed(2).padStart(5)} | ${stock.fossils} / ${stock.fossilPigment.toFixed(2)}`,
+      `   ${formatTime(stock.worldTime).padEnd(10)} | ${String(stock.coarseShore).padStart(2)} / ${stock.coarseShorePigment.toFixed(2).padStart(5)}          | ${stock.shorePigment.toFixed(2).padStart(6)}    | ${String(stock.coarseAnywhere).padStart(4)}   | ${String(stock.payableRemains).padStart(2)} / ${stock.remainPigment.toFixed(2).padStart(5)}    | ${String(stock.richNests).padStart(2)} / ${stock.nestPigment.toFixed(2).padStart(5)} | ${String(stock.grainHomes).padStart(2)} / ${stock.grainHomePigment.toFixed(2).padStart(5)} | ${stock.fossils} / ${stock.fossilPigment.toFixed(2)}`,
     );
   }
 
@@ -978,7 +981,7 @@ export function printReport(report: HarnessReport): void {
     `   Strandline (held ${report.resources.strandlinePigment.toFixed(3)} ≤ sea; settled ${report.ledger.strandlineSettled.toFixed(3)} / leached ${report.ledger.strandlineLeached.toFixed(3)}) ${report.conservationCheck.strandlinePartitioned ? '✓' : '✗'}`,
   );
   console.log(
-    `   Precipitation (moved ${report.ledger.precipitated.toFixed(3)} from fines onto grains) ${report.conservationCheck.precipitationBalanced ? '✓' : '✗'}`,
+    `   Precipitation (moved ${report.ledger.precipitated.toFixed(3)} from fines onto grains, within the tick-phase budget) ${report.conservationCheck.precipitationBalanced ? '✓' : '✗'}`,
   );
   console.log(`   Note: ${report.conservationCheck.note}`);
 

@@ -1,4 +1,8 @@
+import { inDeep } from '../environment/depth';
+import { inStillWater } from '../environment/precipitation';
+import { inStrandline } from '../environment/strandline';
 import { confinePosition } from '../geometry';
+import { containingPool, inSea, shoreRho } from '../habitat';
 import {
   LIMITS,
   isInPool,
@@ -10,9 +14,10 @@ import {
   type World,
 } from '../types';
 import { baselineTraits, mutateTraits, traitMobility } from '../traits';
+import { AdmissionSources } from './admission-sources';
 import { activeNewTypePopulation, NEW_TYPE_POPULATION_CAP, SILTSTITCHER_CAP, SPECIES_CATALOG } from './catalog';
 import { tryEventFounding } from './founding';
-import { blendHue, safeId } from './resources';
+import { blendHue, MIN_SEDIMENT_GRAIN, safeId } from './resources';
 import { settleDeath } from './remains';
 
 const RULE = SPECIES_CATALOG.siltstitcher;
@@ -242,6 +247,201 @@ function updateOne(world: World, body: Siltstitcher, dt: number): void {
   body.starvedFor = body.reserve <= 0 ? body.starvedFor + dt : 0;
 }
 
+function onLimpetShore(x: number, y: number): boolean {
+  const limpet = SPECIES_CATALOG.glassLimpet;
+  const pool = containingPool(x, y, limpet.margin);
+  if (!pool) return false;
+  const rho = shoreRho(x, y, pool);
+  return rho >= limpet.shoreMin && rho <= limpet.shoreMax;
+}
+
+function grainHeldForLimpet(world: World, grain: Sediment): boolean {
+  const limpet = SPECIES_CATALOG.glassLimpet;
+  for (const body of world.glassLimpets) {
+    const capacity = limpet.reserveCapacity * body.traits.bulk;
+    const floor = Math.min(limpet.survivalFloor, Math.max(0, capacity - limpet.childCost));
+    if (body.reserve >= limpet.childCost + floor) continue;
+    const reach = limpet.feedReach * (1.15 - 0.15 * body.traits.bulk);
+    if (Math.hypot(body.x - grain.x, body.y - grain.y) <= reach) return true;
+  }
+  return false;
+}
+
+function grainHomeWaters(x: number, y: number): boolean {
+  return inDeep(x, y) || inSea(x, y);
+}
+
+function nestOccupied(world: World, nest: Point & Pick<Nest, 'id'>): boolean {
+  return world.siltstitchers.some(
+    (body) => body.homeNestId === nest.id || Math.hypot(body.x - nest.x, body.y - nest.y) < RULE.spacing,
+  );
+}
+
+function siteOccupied(world: World, point: Point): boolean {
+  return (
+    world.siltstitchers.some((body) => Math.hypot(body.x - point.x, body.y - point.y) < RULE.spacing) ||
+    world.nests.some((nest) => Math.hypot(nest.x - point.x, nest.y - point.y) < RULE.spacing)
+  );
+}
+
+function gatherableGrain(world: World, grain: Sediment): boolean {
+  return (
+    grain.strength >= MIN_SEDIMENT_GRAIN &&
+    inStillWater(world, grain.x, grain.y) &&
+    !inStrandline(grain.x, grain.y) &&
+    !grainHeldForLimpet(world, grain)
+  );
+}
+
+function gatherableNewHomeGrain(world: World, grain: Sediment): boolean {
+  return (
+    grain.strength >= SPECIES_CATALOG.glassLimpet.coarseThreshold &&
+    gatherableGrain(world, grain) &&
+    grainHomeWaters(grain.x, grain.y) &&
+    !onLimpetShore(grain.x, grain.y)
+  );
+}
+
+function gatherNeighborhood(
+  world: World,
+  home: Point,
+  neighborhoods: AdmissionSources,
+  allow: (world: World, grain: Sediment) => boolean,
+): Sediment[] {
+  const basin = containingPool(home.x, home.y);
+  return neighborhoods.within(home, RULE.gatherReach).filter((grain) => {
+    if (!allow(world, grain)) return false;
+    const other = containingPool(grain.x, grain.y);
+    return !!basin && !!other && basin.id === other.id;
+  });
+}
+
+function neighborhoodStake(
+  world: World,
+  home: Point,
+  neighborhoods: AdmissionSources,
+  allow: (world: World, grain: Sediment) => boolean,
+): number {
+  let total = 0;
+  for (const grain of gatherNeighborhood(world, home, neighborhoods, allow)) total += grain.strength;
+  return total;
+}
+
+function discardEmptyGrains(world: World, home: Nest): void {
+  let write = 0;
+  for (const grain of world.sediment) {
+    if (grain.strength >= 0.001) world.sediment[write++] = grain;
+    else if (grain.strength > 0) home.pigment += grain.strength;
+  }
+  world.sediment.length = write;
+}
+
+function payFromGrains(world: World, home: Nest, sources: Sediment[], needed: number): number | null {
+  const ordered = sources
+    .slice()
+    .sort((a, b) => Math.hypot(a.x - home.x, a.y - home.y) - Math.hypot(b.x - home.x, b.y - home.y) || a.id - b.id);
+  if (ordered.reduce((sum, grain) => sum + grain.strength, 0) < needed) return null;
+  const target = needed;
+  let remaining = target;
+  let paid = home.pigment;
+  let hue = home.hue;
+  const payments: { source: Sediment; amount: number }[] = [];
+  for (const source of ordered) {
+    const amount = Math.min(source.strength, remaining);
+    if (amount > 0) {
+      payments.push({ source, amount });
+      hue = blendHue(hue, source.hue, paid, amount);
+      paid += amount;
+      remaining -= amount;
+    }
+    if (remaining === 0) break;
+  }
+  if (remaining > 0) return null;
+  for (const { source, amount } of payments) source.strength -= amount;
+  home.hue = hue;
+  home.pigment += target;
+  discardEmptyGrains(world, home);
+  return hue;
+}
+
+function spawnFounder(world: World, home: Nest, hue: number): void {
+  world.siltstitchers.push({
+    id: world.nextId++,
+    species: 'siltstitcher',
+    x: home.x,
+    y: home.y,
+    vx: 0,
+    vy: 0,
+    body: RULE.bodyPigment,
+    reserve: RULE.initialReserve,
+    cargo: 0,
+    age: 0,
+    hue,
+    homeNestId: home.id,
+    starvedFor: 0,
+    mode: 'home',
+    destination: null,
+    blockedFor: 0,
+    parentId: null,
+    nextBirthAt: world.elapsed + RULE.maturityAge,
+    traits: baselineTraits(),
+  });
+  world.siltstitcherAdmissionAt = world.elapsed + RULE.admissionRest;
+}
+
+export function siltstitcherGatheringHome(world: World): boolean {
+  const neighborhoods = new AdmissionSources();
+  for (const grain of world.sediment) neighborhoods.add(grain);
+  for (const grain of world.sediment) {
+    if (!gatherableNewHomeGrain(world, grain) || siteOccupied(world, grain)) continue;
+    if (neighborhoodStake(world, grain, neighborhoods, gatherableNewHomeGrain) >= RULE.admissionThreshold) return true;
+  }
+  return false;
+}
+
+export function probeGrainHomes(world: World): { centers: number; pigment: number } {
+  const neighborhoods = new AdmissionSources();
+  for (const grain of world.sediment) neighborhoods.add(grain);
+  let centers = 0;
+  let pigment = 0;
+  for (const grain of world.sediment) {
+    if (!gatherableNewHomeGrain(world, grain) || siteOccupied(world, grain)) continue;
+    const stake = neighborhoodStake(world, grain, neighborhoods, gatherableNewHomeGrain);
+    pigment += grain.strength;
+    if (stake >= RULE.admissionThreshold) centers += 1;
+  }
+  return { centers, pigment };
+}
+
+function admitGrainHome(world: World, neighborhoods: AdmissionSources, candidates: Sediment[]): boolean {
+  if (world.nests.length >= LIMITS.nests || world.nextId > Number.MAX_SAFE_INTEGER - 2) return false;
+  const centers: Sediment[] = [];
+  for (const grain of candidates) {
+    if (neighborhoodStake(world, grain, neighborhoods, gatherableNewHomeGrain) >= RULE.admissionThreshold)
+      centers.push(grain);
+  }
+  if (centers.length === 0) return false;
+  centers.sort((a, b) => a.id - b.id);
+  const center = centers[Math.floor(world.tick / 6) % centers.length];
+  const sources = gatherNeighborhood(world, center, neighborhoods, gatherableNewHomeGrain);
+  const home: Nest = {
+    id: world.nextId,
+    x: center.x,
+    y: center.y,
+    hue: center.hue,
+    pigment: 0,
+    age: 0,
+  };
+  const hue = payFromGrains(world, home, sources, RULE.admissionThreshold);
+  if (hue === null) return false;
+  world.nextId++;
+  world.nests.push(home);
+  world.siltstitcherCandidateAfterId = home.id;
+  spawnFounder(world, home, hue);
+  home.pigment -= RULE.admissionPigment;
+  return true;
+}
+
 export function admitSiltstitcher(world: World): boolean {
   if (
     world.tick % 6 !== 0 ||
@@ -255,44 +455,26 @@ export function admitSiltstitcher(world: World): boolean {
   let first: Nest | undefined;
   let afterCursor: Nest | undefined;
   for (const nest of world.nests) {
-    if (
-      nest.pigment < RULE.admissionThreshold ||
-      !isInPool(nest.x, nest.y, RULE.margin) ||
-      world.siltstitchers.some(
-        (body) => body.homeNestId === nest.id || Math.hypot(body.x - nest.x, body.y - nest.y) < RULE.spacing,
-      )
-    )
+    if (nest.pigment < RULE.admissionThreshold || !isInPool(nest.x, nest.y, RULE.margin) || nestOccupied(world, nest))
       continue;
     if (!first || nest.id < first.id) first = nest;
     if (nest.id > world.siltstitcherCandidateAfterId && (!afterCursor || nest.id < afterCursor.id)) afterCursor = nest;
   }
   const home = afterCursor ?? first;
-  if (!home) return false;
-  world.siltstitcherCandidateAfterId = home.id;
-  home.pigment -= RULE.admissionPigment;
-  world.siltstitchers.push({
-    id: world.nextId++,
-    species: 'siltstitcher',
-    x: home.x,
-    y: home.y,
-    vx: 0,
-    vy: 0,
-    body: RULE.bodyPigment,
-    reserve: RULE.initialReserve,
-    cargo: 0,
-    age: 0,
-    hue: home.hue,
-    homeNestId: home.id,
-    starvedFor: 0,
-    mode: 'home',
-    destination: null,
-    blockedFor: 0,
-    parentId: null,
-    nextBirthAt: world.elapsed + RULE.maturityAge,
-    traits: baselineTraits(),
-  });
-  world.siltstitcherAdmissionAt = world.elapsed + RULE.admissionRest;
-  return true;
+  if (home) {
+    world.siltstitcherCandidateAfterId = home.id;
+    spawnFounder(world, home, home.hue);
+    home.pigment -= RULE.admissionPigment;
+    return true;
+  }
+  const neighborhoods = new AdmissionSources();
+  const candidates: Sediment[] = [];
+  for (const grain of world.sediment) {
+    neighborhoods.add(grain);
+    if (gatherableNewHomeGrain(world, grain) && !siteOccupied(world, grain) && isInPool(grain.x, grain.y, RULE.margin))
+      candidates.push(grain);
+  }
+  return admitGrainHome(world, neighborhoods, candidates);
 }
 
 export function updateSiltstitchers(world: World, dt: number, allowStandaloneAdmission = true): void {

@@ -1,4 +1,7 @@
-import { containingPool, shoreRho } from '../habitat';
+import { inDeep } from '../environment/depth';
+import { inStillWater } from '../environment/precipitation';
+import { inStrandline } from '../environment/strandline';
+import { containingPool, inSea, shoreRho } from '../habitat';
 import { effectiveWeather } from '../weather';
 import type { World } from '../types';
 import { SPECIES_CATALOG } from './catalog';
@@ -37,6 +40,8 @@ export interface FoundingStock {
   remainPigment: number;
   richNests: number;
   nestPigment: number;
+  grainHomes: number;
+  grainHomePigment: number;
   fossils: number;
   fossilPigment: number;
 }
@@ -153,6 +158,28 @@ export function probeFoundingStock(world: World): FoundingStock {
   }
   let fossilPigment = 0;
   for (const fossil of world.fossils) fossilPigment += fossil.pigment;
+  const limpet = SPECIES_CATALOG.glassLimpet;
+  let grainHomes = 0;
+  let grainHomePigment = 0;
+  for (const grain of world.sediment) {
+    if (grain.strength < limpet.coarseThreshold) continue;
+    if (!inStillWater(world, grain.x, grain.y) || !(inDeep(grain.x, grain.y) || inSea(grain.x, grain.y))) continue;
+    if (inStrandline(grain.x, grain.y)) continue;
+    const pool = containingPool(grain.x, grain.y, limpet.margin);
+    if (pool) {
+      const rho = shoreRho(grain.x, grain.y, pool);
+      if (rho >= limpet.shoreMin && rho <= limpet.shoreMax) continue;
+    }
+    grainHomePigment += grain.strength;
+    let stake = 0;
+    for (const other of world.sediment) {
+      if (other.strength < limpet.coarseThreshold) continue;
+      if (Math.hypot(other.x - grain.x, other.y - grain.y) > SILT.gatherReach) continue;
+      if (!inStillWater(world, other.x, other.y) || !(inDeep(other.x, other.y) || inSea(other.x, other.y))) continue;
+      stake += other.strength;
+    }
+    if (stake >= SILT.admissionThreshold) grainHomes += 1;
+  }
   return {
     worldTime: world.elapsed,
     coarseShore,
@@ -163,6 +190,8 @@ export function probeFoundingStock(world: World): FoundingStock {
     remainPigment,
     richNests,
     nestPigment,
+    grainHomes,
+    grainHomePigment,
     fossils: world.fossils.length,
     fossilPigment,
   };

@@ -38,6 +38,7 @@ import { MINERAL_SEAM } from './world/environment/mineral-seam';
 import { lockedColorReturning } from './world/environment/locked-return';
 import { looseColorSettling } from './world/environment/precipitation';
 import { unusedNestsSlumping } from './world/environment/nest-slump';
+import { siltstitcherGatheringHome } from './world/species/siltstitcher';
 import { unusedRemainsSlumping } from './world/environment/remain-slump';
 import { getSeason } from './world/environment/seasons';
 import { tideNote } from './world/environment/tide';
@@ -1351,6 +1352,11 @@ export function App() {
             Loose color is settling into grains.
           </div>
         ) : null}
+        {siltstitcherGatheringHome(worldRef.current) ? (
+          <div className="grain-home-readout" aria-live="polite">
+            A siltstitcher can gather still-water grains for a new home.
+          </div>
+        ) : null}
         {visibleAwayTraces(awayTraces, stats.elapsed).length > 0 ? (
           <div className="trace-readout" aria-live="polite">
             Faint marks remain from time away.
@@ -1746,13 +1752,14 @@ export function App() {
                     <h3>The siltstitcher</h3>
                     <p>
                       When a nest has surplus color, a small carrier can form from that stored pigment. Unused homes can
-                      slump their remaining color together until one holds enough. The carrier refills its own reserve
-                      and loads a separate bundle only from color the nest can spare, then walks toward a poorer edge of
-                      the feeding grounds. A grown carrier can pay from its own reserve for a young one, whose appetite
-                      and frame may drift a little from its parent. It places the bundle as ordinary loose pigment for
-                      grazers to gather again. If that patch is full, it brings the bundle home and tries later. A
-                      missing home, exhausted reserve or eight world minutes can end the journey; its remaining color
-                      returns. Some nests never support one.
+                      slump their remaining color together until one holds enough. If no home holds that stake, a
+                      founder can open a new home from still sea or deep-water grains; those grains are consumed. The
+                      carrier refills its own reserve and loads a separate bundle only from color the nest can spare,
+                      then walks toward a poorer edge of the feeding grounds. A grown carrier can pay from its own
+                      reserve for a young one, whose appetite and frame may drift a little from its parent. It places
+                      the bundle as ordinary loose pigment for grazers to gather again. If that patch is full, it brings
+                      the bundle home and tries later. A missing home, exhausted reserve or eight world minutes can end
+                      the journey; its remaining color returns. Some nests never support one.
                     </p>
                   </div>
                 </div>

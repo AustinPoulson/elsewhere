@@ -8,6 +8,8 @@ import {
   inStillWater,
   looseColorSettling,
   precipitateLooseColor,
+  precipitationConserved,
+  precipitationEventCount,
 } from '../src/world/environment/precipitation';
 import { OPENING_POOL, SEA_POOL, mouthSegment, syncTide, tideConnectedAt } from '../src/world/habitat';
 import { restoreWorld, serializeWorld } from '../src/world/persistence';
@@ -124,6 +126,17 @@ describe('loose color precipitation', () => {
     expect(looseColorSettling(world)).toBe(false);
   });
 
+  it('keeps precipitation within the tick-phase pour budget', () => {
+    const world = createWorld(1);
+    stillShore(world);
+    expect(precipitationEventCount(5)).toBe(1);
+    expect(precipitationEventCount(4)).toBe(0);
+    expect(precipitationConserved(world)).toBe(true);
+    world.ecologyLedger.precipitated =
+      precipitationEventCount(world.tick) * (PRECIPITATION.amount + MIN_SEDIMENT_GRAIN) + 1;
+    expect(precipitationConserved(world)).toBe(false);
+  });
+
   it('keeps ledgers balanced on a short harness run', () => {
     const report = runHarness({ days: 2, seed: 1, visitorLight: false });
     expect(report.conservationCheck.remainsBalanced).toBe(true);
@@ -132,6 +145,9 @@ describe('loose color precipitation', () => {
     expect(report.conservationCheck.tidePartitioned).toBe(true);
     expect(report.conservationCheck.precipitationBalanced).toBe(true);
     expect(report.ledger.precipitated).toBeGreaterThan(0);
+    expect(report.ledger.precipitated).toBeLessThanOrEqual(
+      precipitationEventCount(report.totalSteps) * (PRECIPITATION.amount + MIN_SEDIMENT_GRAIN) + 1e-9,
+    );
   });
 });
 

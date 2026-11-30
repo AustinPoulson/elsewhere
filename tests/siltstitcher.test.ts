@@ -7,7 +7,9 @@ import { activeNewTypePopulation, SPECIES_CATALOG } from '../src/world/species/c
 import { updateRainbells } from '../src/world/species/rainbell';
 import { updateReedwells } from '../src/world/species/reedwell';
 import {
+  probeGrainHomes,
   siltstitcherBirthStake,
+  siltstitcherGatheringHome,
   siltstitcherReserveCapacity,
   siltstitcherSurvivalFloor,
   updateSiltstitchers,
@@ -763,5 +765,78 @@ describe('siltstitcher inheritance', () => {
     updateSiltstitchers(stout.world, 1);
     updateSiltstitchers(slight.world, 1);
     expect(heavyStart - heavy.x).toBeLessThan(lightStart - light.x);
+  });
+});
+
+describe('siltstitcher grain-funded homes', () => {
+  function seaGrains(world: World, strengths: number[]) {
+    world.sediment = strengths.map((strength, index) => ({
+      id: world.nextId++,
+      x: 720 + index * 8,
+      y: -72,
+      radius: 6,
+      hue: 40 + index * 20,
+      strength,
+      age: 0,
+    }));
+  }
+
+  it('opens a new home from 1.5 still-water sea grains without granting pigment or drawing the PRNG', () => {
+    const world = habitat(0);
+    seaGrains(world, [0.6, 0.6, 0.6]);
+    expect(probeGrainHomes(world).centers).toBeGreaterThan(0);
+    expect(siltstitcherGatheringHome(world)).toBe(true);
+    const before = pigment(world);
+    const rng = world.randomState;
+    const nestCount = world.nests.length;
+    updateSiltstitchers(world, FIXED_STEP);
+    expect(world.siltstitchers).toHaveLength(1);
+    expect(world.nests).toHaveLength(nestCount + 1);
+    const home = world.nests[world.nests.length - 1];
+    expect(home.pigment).toBeCloseTo(1.2, 12);
+    expect(world.siltstitchers[0]).toMatchObject({
+      x: home.x,
+      y: home.y,
+      body: 0.2,
+      reserve: 0.1,
+      cargo: 0,
+      homeNestId: home.id,
+      parentId: null,
+      traits: baselineTraits(),
+    });
+    expect(world.sediment.reduce((sum, grain) => sum + grain.strength, 0)).toBeCloseTo(0.3, 12);
+    expect(pigment(world)).toBeCloseTo(before, 12);
+    expect(world.randomState).toBe(rng);
+    expect(siltstitcherGatheringHome(world)).toBe(false);
+  });
+
+  it('leaves a drained nest and the PRNG untouched when still-water grains cannot pay 1.5', () => {
+    const world = habitat(0);
+    seaGrains(world, [0.4, 0.4, 0.4]);
+    const snapshot = structuredClone(world);
+    updateSiltstitchers(world, FIXED_STEP);
+    expect(world).toEqual(snapshot);
+  });
+
+  it('does not spend opening-pool shore grains when a drained nest cannot pay', () => {
+    const world = habitat(0);
+    world.sediment = [{ id: world.nextId++, x: 1180, y: 500, radius: 6, hue: 40, strength: 1, age: 0 }];
+    const snapshot = structuredClone(world);
+    updateSiltstitchers(world, FIXED_STEP);
+    expect(world).toEqual(snapshot);
+  });
+
+  it('does not fill an empty nest from nearby still-water fines', () => {
+    const world = habitat(0);
+    world.elapsed = 270;
+    world.tick = 6;
+    world.weatherCall = { startedAt: null, nextAllowedAt: 0 };
+    world.sediment = [
+      { id: world.nextId++, x: 736, y: 500, radius: 6, hue: 80, strength: 0.8, age: 0 },
+      { id: world.nextId++, x: 744, y: 500, radius: 6, hue: 90, strength: 0.8, age: 0 },
+    ];
+    const snapshot = structuredClone(world);
+    updateSiltstitchers(world, FIXED_STEP);
+    expect(world).toEqual(snapshot);
   });
 });
