@@ -151,7 +151,7 @@ describe('deeper basin physics', () => {
   });
 
   it('opens with the habitat only: no extra life, pigment, or energy', () => {
-    expect(SCHEMA_REVISION).toBe(22);
+    expect(SCHEMA_REVISION).toBe(23);
     const world = createWorld(1);
     expect(world.schemaRevision).toBe(SCHEMA_REVISION);
     expect(world.organisms).toHaveLength(28);
@@ -162,7 +162,7 @@ describe('deeper basin physics', () => {
     expect(getStats(world).deepPigment).toBeGreaterThanOrEqual(0);
     expect(restoreWorld(serializeWorld(world))).toEqual(world);
     const previous = structuredClone(world) as unknown as Record<string, unknown>;
-    previous.schemaRevision = 23;
+    previous.schemaRevision = 24;
     expect(restoreWorld(JSON.stringify(previous))).toBeNull();
   });
 

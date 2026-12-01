@@ -236,7 +236,7 @@ describe('away traces from recorded events', () => {
 });
 
 function ecologyOf(world: ReturnType<typeof createWorld>) {
-  const { awayTraces: _traces, shoreMemory: _memory, ...rest } = world;
+  const { awayTraces: _traces, shoreMemory: _memory, lineageChronicle: _chronicle, ...rest } = world;
   return rest;
 }
 
@@ -250,7 +250,7 @@ describe('catch-up writes traces into the save without touching ledgers', () => 
   });
 
   it('stores unfaded marks in revision 15 without changing the simulated world', () => {
-    expect(SCHEMA_REVISION).toBe(22);
+    expect(SCHEMA_REVISION).toBe(23);
     const world = createWorld(1);
     const live = createWorld(1);
     expect(world.awayTraces).toEqual([]);

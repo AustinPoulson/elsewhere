@@ -6,6 +6,7 @@ import { SCHEMA_REVISION, type World } from '../src/world/types';
 function previousRevision(world: World): Record<string, unknown> {
   const previous = structuredClone(world) as unknown as Record<string, unknown>;
   previous.schemaRevision = 21;
+  delete previous.lineageChronicle;
   const ledger = previous.ecologyLedger as { precipitated?: number };
   delete ledger.precipitated;
   return previous;
@@ -60,7 +61,7 @@ describe('precipitation snapshot revision', () => {
         w.schemaRevision = 21;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
       (w) => {
         (w.ecologyLedger as { precipitated: number }).precipitated = -1;

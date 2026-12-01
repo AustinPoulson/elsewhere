@@ -7,6 +7,7 @@ import { SCHEMA_REVISION, type World } from '../src/world/types';
 function previousRevision(world: World): Record<string, unknown> {
   const previous = structuredClone(world) as Record<string, any>;
   previous.schemaRevision = 8;
+  delete previous.lineageChronicle;
   delete previous.lastSeenAt;
   delete previous.fossils;
   delete previous.pools;
@@ -165,7 +166,7 @@ describe('heritable trait snapshot revision', () => {
         delete w.ecologyLedger.ambientHarvested;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
       (w) => {
         w.schemaRevision = 8;

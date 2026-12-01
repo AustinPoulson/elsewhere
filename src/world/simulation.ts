@@ -48,6 +48,13 @@ import { compactShoreResources } from './environment/shore-wash';
 import { returnLockedColor } from './environment/locked-return';
 import { slumpUnusedNests } from './environment/nest-slump';
 import { slumpUnusedRemains } from './environment/remain-slump';
+import {
+  beginLineageTick,
+  emptyChronicle,
+  recordLineageEndings,
+  recordLineageExtinctions,
+  recordLineageReturns,
+} from './chronicle';
 
 const TAU = Math.PI * 2;
 const ENERGY_FLOOR = 0.12;
@@ -253,6 +260,7 @@ export function createWorld(seed = 20261006): World {
     consumed: 0,
     awayTraces: [],
     shoreMemory: [],
+    lineageChronicle: emptyChronicle(),
   };
   const springs = SPRINGS;
   for (const spring of springs) addLight(world, spring.x, spring.y);
@@ -506,6 +514,7 @@ export function stepWorld(world: World, dt = FIXED_STEP): void {
   if (!Number.isFinite(dt) || dt <= 0 || dt > 0.25) {
     throw new RangeError('Simulation step must be finite, positive, and at most 0.25 seconds.');
   }
+  beginLineageTick(world);
   world.elapsed += dt;
   world.tick++;
   const tideBefore = beginTideStep(world);
@@ -521,11 +530,14 @@ export function stepWorld(world: World, dt = FIXED_STEP): void {
   updateGlassLimpets(world, dt);
   updateCargoMites(world, dt);
   updateMarlgrubs(world, dt);
+  recordLineageEndings(world);
   runNormalFounding(world);
   tryMarlgrubFounding(world, admitMarlgrub);
+  recordLineageReturns(world, 'founding');
   updateRemains(world, dt, world.tick % 6 === 0 ? 6 : 0);
   applyCurrentDrift(world, dt);
   applyTide(world, tideBefore);
+  recordLineageReturns(world, 'tide');
   compactShoreResources(world);
   compactStrandline(world);
   leachStrandline(world);
@@ -550,6 +562,7 @@ export function stepWorld(world: World, dt = FIXED_STEP): void {
     nest.age += dt;
     nest.pigment *= nestFade;
   }
+  recordLineageExtinctions(world);
 }
 
 export function getStats(world: World): WorldStats {

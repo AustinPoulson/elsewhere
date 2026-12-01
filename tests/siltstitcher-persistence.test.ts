@@ -154,6 +154,7 @@ function previous(world: World): Record<string, any> {
     seamAccrued: _seamAccrued,
     awayTraces: _awayTraces,
     shoreMemory: _shoreMemory,
+    lineageChronicle: _lineageChronicle,
     skimmerCandidateAfterId: _skimmerCandidate,
     ...old
   } = structuredClone(world);
@@ -258,6 +259,7 @@ describe('siltstitcher snapshot revision', () => {
       seamAccrued: _seamAccrued,
       awayTraces: _awayTraces,
       shoreMemory: _shoreMemory,
+      lineageChronicle: _lineageChronicle,
       skimmerCandidateAfterId: _skimmerCandidate,
       ...old
     } = restored;
@@ -577,7 +579,7 @@ describe('siltstitcher snapshot revision', () => {
         w.siltstitchers = Array.from({ length: 7 }, () => ({ ...w.siltstitchers[0], id: w.nextId++ }));
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
       (w) => {
         delete w.siltstitchers[0].parentId;
@@ -689,6 +691,7 @@ describe('siltstitcher snapshot revision', () => {
       world.siltstitchers.reduce((sum, body) => sum + body.body + body.reserve + body.cargo, 0);
     const previous = structuredClone(world) as Record<string, any>;
     previous.schemaRevision = 16;
+    delete previous.lineageChronicle;
     delete previous.ecologyLedger.tidePigmentIn;
     delete previous.ecologyLedger.tidePigmentOut;
     delete previous.ecologyLedger.tideArrivals;
@@ -749,6 +752,7 @@ describe('siltstitcher snapshot revision', () => {
   it('rejects lineage fields left on a revision-16 siltstitcher rather than filling them', () => {
     const previous = structuredClone(inhabited()) as Record<string, any>;
     previous.schemaRevision = 16;
+    delete previous.lineageChronicle;
     expect(restoreWorld(JSON.stringify(previous))).toBeNull();
   });
 

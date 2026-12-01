@@ -17,7 +17,8 @@ import { inInletPool, inOpeningPool, inSea } from '../src/world/habitat';
 import { seasonName, YEAR_DAYS, YEAR_SECONDS, type SeasonName } from '../src/world/environment/seasons';
 import { pigmentInSea, pigmentOnShore, tideConnectedAt, tideNameAt } from '../src/world/environment/tide';
 import { inStrandline, pigmentOnStrandline } from '../src/world/environment/strandline';
-import { FIXED_STEP, type FossilSource, type Traits, type World } from '../src/world/types';
+import { describeChronicle } from '../src/world/chronicle';
+import { FIXED_STEP, type FossilSource, type LineageChronicle, type Traits, type World } from '../src/world/types';
 import * as fs from 'node:fs';
 
 const DAY_SECONDS = 360;
@@ -164,6 +165,7 @@ export interface HarnessReport {
   fossilsBySource: Record<FossilSource, { count: number; pigment: number }>;
   founding: FoundingCensus;
   foundingStock: FoundingStock[];
+  chronicle: LineageChronicle;
   ledger: World['ecologyLedger'];
   conservationCheck: {
     inputLight: number;
@@ -656,6 +658,7 @@ export function runHarness(config: HarnessConfig): HarnessReport {
     fossilsBySource: fossilsBySource(world),
     founding: watchFounding(world),
     foundingStock,
+    chronicle: world.lineageChronicle,
     ledger: { ...world.ecologyLedger },
     conservationCheck: {
       inputLight: world.consumed + stats.light + world.ecologyLedger.ambientHarvested,
@@ -981,6 +984,22 @@ export function printReport(report: HarnessReport): void {
     `   Precipitation (moved ${report.ledger.precipitated.toFixed(3)} from fines onto grains) ${report.conservationCheck.precipitationBalanced ? '✓' : '✗'}`,
   );
   console.log(`   Note: ${report.conservationCheck.note}`);
+
+  console.log(`\n📜 Lineage chronicle`);
+  const chronicleLines = describeChronicle(report.chronicle);
+  if (chronicleLines.length === 0) {
+    console.log('   (empty)');
+  } else {
+    if (report.chronicle.summary) {
+      console.log(
+        `   Compacted: ${report.chronicle.summary.ended} endings / ${report.chronicle.summary.returnedTide} tide returns / ${report.chronicle.summary.returnedFounding} foundings / ${report.chronicle.summary.extinct} extinctions through ${report.chronicle.summary.until.toFixed(1)}s`,
+      );
+    }
+    console.log(`   Entries: ${report.chronicle.entries.length}`);
+    for (const line of chronicleLines) {
+      console.log(`   ${line}`);
+    }
+  }
 
   console.log('\n' + '═'.repeat(60) + '\n');
 }

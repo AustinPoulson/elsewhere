@@ -40,6 +40,7 @@ function legacy(world: World, version: 1 | 2 | 3, revision = 2) {
     seamAccrued: _seamAccrued,
     awayTraces: _awayTraces,
     shoreMemory: _shoreMemory,
+    lineageChronicle: _lineageChronicle,
     organisms,
     ...old
   } = structuredClone(world);
@@ -326,7 +327,7 @@ describe('prism snapshot revision', () => {
         w.nextId += 7;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
     ];
     for (const change of changes) {
@@ -368,6 +369,7 @@ describe('prism snapshot revision', () => {
       world.skimmers.reduce((sum, body) => sum + body.body + body.reserve, 0);
     const previous = structuredClone(world) as Record<string, any>;
     previous.schemaRevision = 15;
+    delete previous.lineageChronicle;
     delete previous.ecologyLedger.tidePigmentIn;
     delete previous.ecologyLedger.tidePigmentOut;
     delete previous.ecologyLedger.tideArrivals;
@@ -426,6 +428,7 @@ describe('prism snapshot revision', () => {
   it('rejects lineage fields left on a revision-15 skimmer rather than filling them', () => {
     const previous = structuredClone(inhabited()) as Record<string, any>;
     previous.schemaRevision = 15;
+    delete previous.lineageChronicle;
     expect(restoreWorld(JSON.stringify(previous))).toBeNull();
   });
 });

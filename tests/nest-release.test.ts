@@ -262,6 +262,7 @@ describe('nest pigment release', () => {
       seamAccrued: _seamAccrued,
       awayTraces: _awayTraces,
       shoreMemory: _shoreMemory,
+      lineageChronicle: _lineageChronicle,
       organisms,
       ...fields
     } = legacy;

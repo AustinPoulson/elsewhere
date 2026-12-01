@@ -7,6 +7,7 @@ import { SCHEMA_REVISION, isInPool, type World } from '../src/world/types';
 function previousRevision(world: World): Record<string, any> {
   const previous = structuredClone(world) as Record<string, any>;
   previous.schemaRevision = 7;
+  delete previous.lineageChronicle;
   delete previous.lastSeenAt;
   delete previous.fossils;
   delete previous.pools;

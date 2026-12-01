@@ -33,6 +33,7 @@ function revision6(world: World): Record<string, any> {
     'seamAccrued',
     'awayTraces',
     'shoreMemory',
+    'lineageChronicle',
   ])
     delete old[key];
   for (const key of limpetLedgerKeys) delete old.ecologyLedger[key];
@@ -273,6 +274,7 @@ describe('glass limpet snapshot revision', () => {
       world.glassLimpets.reduce((sum, body) => sum + body.body + body.reserve + body.cargo, 0);
     const previous = structuredClone(world) as Record<string, any>;
     previous.schemaRevision = 18;
+    delete previous.lineageChronicle;
     delete previous.ecologyLedger.tidePigmentIn;
     delete previous.ecologyLedger.tidePigmentOut;
     delete previous.ecologyLedger.tideArrivals;
@@ -335,6 +337,7 @@ describe('glass limpet snapshot revision', () => {
   it('rejects lineage fields left on a revision-18 glass limpet rather than filling them', () => {
     const previous = structuredClone(inhabited()) as Record<string, any>;
     previous.schemaRevision = 18;
+    delete previous.lineageChronicle;
     expect(restoreWorld(JSON.stringify(previous))).toBeNull();
   });
 

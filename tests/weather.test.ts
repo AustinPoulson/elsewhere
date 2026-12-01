@@ -243,6 +243,7 @@ describe('weather and existing snapshots', () => {
       seamAccrued: _seamAccrued,
       awayTraces: _awayTraces,
       shoreMemory: _shoreMemory,
+      lineageChronicle: _lineageChronicle,
       organisms,
       ...fields
     } = legacy;

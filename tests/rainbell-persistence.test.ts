@@ -129,6 +129,7 @@ function revision4(world: World): Record<string, any> {
     seamAccrued: _seamAccrued,
     awayTraces: _awayTraces,
     shoreMemory: _shoreMemory,
+    lineageChronicle: _lineageChronicle,
     skimmerCandidateAfterId: _skimmerCandidate,
     ...previous
   } = structuredClone(world);
@@ -228,6 +229,7 @@ describe('rainbell snapshot revision', () => {
       seamAccrued: _seamAccrued,
       awayTraces: _awayTraces,
       shoreMemory: _shoreMemory,
+      lineageChronicle: _lineageChronicle,
       skimmerCandidateAfterId: _skimmerCandidate,
       ...oldFields
     } = restored;
@@ -460,7 +462,7 @@ describe('rainbell snapshot revision', () => {
         w.nextId += 5;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
     ];
     for (const target of ['feedTargetSedimentId', 'pumpTargetSedimentId']) {

@@ -113,6 +113,7 @@ function revision3(world: World): Record<string, any> {
     seamAccrued: _seamAccrued,
     awayTraces: _awayTraces,
     shoreMemory: _shoreMemory,
+    lineageChronicle: _lineageChronicle,
     skimmerCandidateAfterId: _skimmerCandidate,
     ...previous
   } = structuredClone(world);
@@ -181,6 +182,7 @@ describe('reedwell snapshot revision', () => {
       seamAccrued: _seamAccrued,
       awayTraces: _awayTraces,
       shoreMemory: _shoreMemory,
+      lineageChronicle: _lineageChronicle,
       skimmerCandidateAfterId: _skimmerCandidate,
       ...oldFields
     } = restored;
@@ -414,7 +416,7 @@ describe('reedwell snapshot revision', () => {
         w.nextId += 7;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
     ];
     for (const key of reedwellLedgerKeys) {

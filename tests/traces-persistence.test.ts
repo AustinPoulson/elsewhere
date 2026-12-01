@@ -27,6 +27,7 @@ function nearShorePoint(margin: number): { x: number; y: number } {
 function previousRevision(world: World): Record<string, unknown> {
   const previous = structuredClone(world) as unknown as Record<string, any>;
   previous.schemaRevision = 14;
+  delete previous.lineageChronicle;
   delete previous.awayTraces;
   delete previous.shoreMemory;
   delete previous.ecologyLedger.tidePigmentIn;
@@ -191,7 +192,7 @@ describe('away-trace snapshot revision', () => {
         w.schemaRevision = 14;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
       (w) => {
         w.awayTraces = Array.from({ length: TRACE_MARK_CAP + 1 }, () => sampleTrace(0));

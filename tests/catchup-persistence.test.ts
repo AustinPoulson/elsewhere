@@ -6,6 +6,7 @@ import { SCHEMA_REVISION, type World } from '../src/world/types';
 function previousRevision(world: World): Record<string, unknown> {
   const previous = structuredClone(world) as unknown as Record<string, unknown>;
   previous.schemaRevision = 10;
+  delete previous.lineageChronicle;
   delete previous.lastSeenAt;
   delete previous.fossils;
   delete previous.pools;
@@ -88,7 +89,7 @@ describe('catch-up snapshot revision', () => {
         w.schemaRevision = 10;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
     ];
     for (const edit of edits) {

@@ -43,6 +43,7 @@ function ecology(world: World) {
     seamAccrued: _seamAccrued,
     awayTraces: _awayTraces,
     shoreMemory: _shoreMemory,
+    lineageChronicle: _lineageChronicle,
     organisms,
     grazers,
     ...rest
@@ -180,7 +181,7 @@ describe('versioned weather calls', () => {
         delete world.schemaRevision;
       },
       (world) => {
-        world.schemaRevision = 23;
+        world.schemaRevision = 24;
       },
       (world) => {
         world.weatherCall = null;

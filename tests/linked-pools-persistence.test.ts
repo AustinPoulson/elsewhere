@@ -7,6 +7,7 @@ import { SCHEMA_REVISION, type World } from '../src/world/types';
 function previousRevision(world: World): Record<string, unknown> {
   const previous = structuredClone(world) as unknown as Record<string, unknown>;
   previous.schemaRevision = 12;
+  delete previous.lineageChronicle;
   delete previous.pools;
   delete previous.seamAccrued;
   delete previous.awayTraces;
@@ -78,7 +79,7 @@ describe('linked habitat snapshot revision', () => {
         w.schemaRevision = 12;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
       (w) => {
         (w.pools as { x: number }[])[1].x = 900;
