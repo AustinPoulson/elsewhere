@@ -2,7 +2,7 @@ export const OPENING_WIDTH = 1440;
 export const OPENING_HEIGHT = 1000;
 export const WORLD_WIDTH = 1440;
 export const WORLD_HEIGHT = 1560;
-export const SCHEMA_REVISION = 22;
+export const SCHEMA_REVISION = 23;
 export const FIXED_STEP = 1 / 30;
 export const MAX_POOLS = 2;
 export const MAX_LINKS = 1;
@@ -287,9 +287,47 @@ export interface ShoreMemory {
   formedAt: number;
   kinds: AwayTraceKind[];
 }
+export const CHRONICLE_ENTRY_CAP = 24;
+export const CHRONICLE_SPECIES = [
+  'lucent',
+  'grazer',
+  'skimmer',
+  'reedwell',
+  'rainbell',
+  'siltstitcher',
+  'glassLimpet',
+  'cargoMite',
+  'marlgrub',
+] as const;
+export type ChronicleSpecies = (typeof CHRONICLE_SPECIES)[number];
+export const CHRONICLE_BASINS = ['pool', 'sea', 'strandline'] as const;
+export type ChronicleBasin = (typeof CHRONICLE_BASINS)[number];
+export const CHRONICLE_CAUSES = ['tide', 'founding'] as const;
+export type ChronicleCause = (typeof CHRONICLE_CAUSES)[number];
+export const CHRONICLE_KINDS = ['ended', 'returned', 'extinct'] as const;
+export type ChronicleKind = (typeof CHRONICLE_KINDS)[number];
+export interface ChronicleEntry {
+  kind: ChronicleKind;
+  species: ChronicleSpecies;
+  at: number;
+  count: number;
+  basin?: ChronicleBasin;
+  cause?: ChronicleCause;
+}
+export interface ChronicleSummary {
+  until: number;
+  ended: number;
+  returnedTide: number;
+  returnedFounding: number;
+  extinct: number;
+}
+export interface LineageChronicle {
+  entries: ChronicleEntry[];
+  summary: ChronicleSummary | null;
+}
 export interface World {
   version: 3;
-  schemaRevision: 22;
+  schemaRevision: 23;
   lastSeenAt: number | null;
   seamAccrued: number;
   pools: HabitatPool[];
@@ -335,6 +373,7 @@ export interface World {
   consumed: number;
   awayTraces: AwayTrace[];
   shoreMemory: ShoreMemory[];
+  lineageChronicle: LineageChronicle;
 }
 export type Tool = 'light' | 'observe' | 'carry' | 'stir';
 export interface WorldStats {

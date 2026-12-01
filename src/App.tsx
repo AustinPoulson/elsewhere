@@ -45,6 +45,7 @@ import { describeBulk, describeDrive } from './world/traits';
 import { MAX_CURRENTS } from './world/actions/current';
 import { FOSSIL_LABEL } from './world/species/fossils';
 import { OPENING_POOL } from './world/habitat';
+import { describeChronicle } from './world/chronicle';
 import { describeShoreMemory, settleAwayTraces, visibleAwayTraces, type AwayTrace } from './world/traces';
 import { isInPool, LIMITS, WORLD_HEIGHT, WORLD_WIDTH } from './world/types';
 import type { Point, ShoreMemory, Tool, World } from './world/types';
@@ -167,6 +168,7 @@ export function App() {
   const [panel, setPanel] = useState<Panel>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [stats, setStats] = useState(() => getStats(initial.world));
+  const [chronicleLines, setChronicleLines] = useState(() => describeChronicle(initial.world.lineageChronicle));
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
   const [storageAvailable, setStorageAvailable] = useState(initial.storageAvailable);
@@ -272,6 +274,11 @@ export function App() {
     else setNotice('Draw a short stroke inside the shore: one to ten arrow steps. A tap leaves the water still.');
   }
 
+  function rememberWorldStats(world: World = worldRef.current): void {
+    setStats(getStats(world));
+    setChronicleLines(describeChronicle(world.lineageChronicle));
+  }
+
   function inviteRain(): void {
     if (!ready) return;
     heldRef.current = false;
@@ -325,7 +332,7 @@ export function App() {
       worldRef.current.lastSeenAt = Date.now();
       rememberTraces(worldRef.current.awayTraces, worldRef.current.shoreMemory);
       setCatchUpProgress(null);
-      setStats(getStats(worldRef.current));
+      rememberWorldStats();
       catchingUpRef.current = false;
       saveWorld();
       if (shouldPresentJournal(plan, report.events)) {
@@ -419,7 +426,7 @@ export function App() {
         if (settled.traces.length !== beforeMarks || settled.memory.length !== beforeMemory) {
           rememberTraces(settled.traces, settled.memory);
         }
-        setStats(getStats(worldRef.current));
+        rememberWorldStats();
         lastStats = now;
       }
       // A paused world still responds to cursor and tool changes.
@@ -812,7 +819,7 @@ export function App() {
       setHintVisible(false);
       setSelectedId(null);
       rememberTraces([], []);
-      setStats(getStats(restored));
+      rememberWorldStats(restored);
       saveWorld();
       setNotice('A remembered tidepool has returned.');
     } catch {
@@ -859,7 +866,7 @@ export function App() {
     setHintVisible(false);
     setVisit('era');
     rememberTraces([], []);
-    setStats(getStats(worldRef.current));
+    rememberWorldStats();
     rendererRef.current?.resetView();
     panelReturnFocusRef.current = hostRef.current;
     eraTriggerRef.current = hostRef.current;
@@ -904,7 +911,7 @@ export function App() {
     setHintVisible(false);
     setSelectedId(null);
     rememberTraces([], []);
-    setStats(getStats(restored));
+    rememberWorldStats(restored);
     saveWorld();
     rendererRef.current?.resetView();
     panelReturnFocusRef.current = hostRef.current;
@@ -1002,7 +1009,7 @@ export function App() {
     cancelCarry();
     setSelectedId(null);
     rememberTraces([], []);
-    setStats(getStats(worldRef.current));
+    rememberWorldStats();
     saveWorld();
     setNotice(
       sessionRef.current.previewKind === 'era'
@@ -1044,7 +1051,7 @@ export function App() {
       setHintVisible(false);
       setVisit('study');
       rememberTraces([], []);
-      setStats(getStats(worldRef.current));
+      rememberWorldStats();
       panelReturnFocusRef.current = hostRef.current;
       setPanel(null);
       setNotice(
@@ -1077,7 +1084,7 @@ export function App() {
     setHintVisible(controls.hintVisible);
     setVisit('live');
     rememberTraces(worldRef.current.awayTraces, worldRef.current.shoreMemory);
-    setStats(getStats(worldRef.current));
+    rememberWorldStats();
     if (kind === 'era') {
       worldRef.current.lastSeenAt = Date.now();
       saveWorld();
@@ -1359,6 +1366,16 @@ export function App() {
           <div className="trace-readout" aria-live="polite">
             {shoreMemoryNote}
           </div>
+        ) : null}
+        {chronicleLines.length > 0 ? (
+          <section className="chronicle-readout" aria-label="Lineage chronicle" aria-live="polite">
+            <p className="eyebrow">THE SHORE&apos;S CHRONICLE</p>
+            <ul tabIndex={0}>
+              {chronicleLines.map((line, index) => (
+                <li key={`${index}-${line}`}>{line}</li>
+              ))}
+            </ul>
+          </section>
         ) : null}
         <div className={`weather-readout ${weather.raining ? 'is-raining' : ''}`} aria-label="Pool weather">
           <span aria-hidden="true">◌</span>
@@ -1930,6 +1947,18 @@ export function App() {
                       cap. The pool does this while cut off at low tide; the sea does it away from the north mouth; the
                       deep basin stays still even when the mouth is open. Grain color comes out of loose pigment;
                       nothing is granted. The observations list names the settling while it happens.
+                    </p>
+                  </div>
+                </div>
+                <div className="guide-entry">
+                  <span className="entry-number">27</span>
+                  <div>
+                    <h3>A lineage chronicle</h3>
+                    <p>
+                      The shore keeps a short, bounded record of lineages that actually emptied a basin, returned on the
+                      tide or by a paid founding, or ended everywhere. Sentences are written from those recorded times,
+                      seasons, and places, not from authored lore. The observations list and field journal read the same
+                      chronicle; old saves start empty and invent nothing about the past. Nothing is granted.
                     </p>
                   </div>
                 </div>
@@ -2571,6 +2600,16 @@ export function App() {
                 <li key={index}>{line}</li>
               ))}
             </ul>
+            {chronicleLines.length > 0 ? (
+              <section className="journal-chronicle" aria-label="Lineage chronicle">
+                <p className="eyebrow">THE SHORE&apos;S CHRONICLE</p>
+                <ul className="journal-lines">
+                  {chronicleLines.map((line, index) => (
+                    <li key={`chronicle-${index}`}>{line}</li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
             <div className="dialog-actions">
               <button
                 className="primary-button"

@@ -27,6 +27,7 @@ const remainsLedgerKeys = [
 function previousRevision(world: World): Record<string, any> {
   const previous = structuredClone(world) as Record<string, any>;
   previous.schemaRevision = 9;
+  delete previous.lineageChronicle;
   delete previous.remains;
   delete previous.marlgrubs;
   delete previous.marlgrubAdmissionAt;
@@ -107,7 +108,7 @@ describe('remains snapshot revision', () => {
         w.schemaRevision = 9;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
       (w) => {
         w.remains[0].pigment = 2.1;
@@ -188,6 +189,7 @@ describe('remains snapshot revision', () => {
       world.marlgrubs.reduce((sum, grub) => sum + grub.body + grub.reserve, 0);
     const previous = structuredClone(world) as Record<string, any>;
     previous.schemaRevision = 17;
+    delete previous.lineageChronicle;
     delete previous.ecologyLedger.tidePigmentIn;
     delete previous.ecologyLedger.tidePigmentOut;
     delete previous.ecologyLedger.tideArrivals;
@@ -250,6 +252,7 @@ describe('remains snapshot revision', () => {
   it('rejects lineage fields left on a revision-17 marlgrub rather than filling them', () => {
     const previous = structuredClone(inhabited()) as Record<string, any>;
     previous.schemaRevision = 17;
+    delete previous.lineageChronicle;
     expect(restoreWorld(JSON.stringify(previous))).toBeNull();
   });
 

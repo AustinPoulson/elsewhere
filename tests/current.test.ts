@@ -207,6 +207,7 @@ describe('current save revisions', () => {
       seamAccrued: _seamAccrued,
       awayTraces: _awayTraces,
       shoreMemory: _shoreMemory,
+      lineageChronicle: _lineageChronicle,
       organisms,
       ...rest
     } = world;
@@ -246,7 +247,7 @@ describe('current save revisions', () => {
         w.currents = null;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
       (w) => {
         w.currents[0].x = 0;

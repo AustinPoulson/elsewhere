@@ -8,6 +8,7 @@ import { SCHEMA_REVISION, type World } from '../src/world/types';
 function previousRevision(world: World): Record<string, unknown> {
   const previous = structuredClone(world) as unknown as Record<string, unknown>;
   previous.schemaRevision = 20;
+  delete previous.lineageChronicle;
   const ledger = previous.ecologyLedger as {
     strandlineSettled?: number;
     strandlineLeached?: number;
@@ -84,7 +85,7 @@ describe('strandline snapshot revision', () => {
         w.schemaRevision = 20;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
       (w) => {
         (w.ecologyLedger as { strandlineSettled: number }).strandlineSettled = -1;

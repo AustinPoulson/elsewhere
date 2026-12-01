@@ -902,6 +902,40 @@ h1 em {
   max-width: 280px;
   color: #9aa78a;
 }
+.chronicle-readout {
+  margin-top: 8px;
+  max-width: 280px;
+  pointer-events: auto;
+}
+.chronicle-readout .eyebrow {
+  margin-bottom: 6px;
+}
+.chronicle-readout ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 9.5em;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.chronicle-readout li {
+  font-size: 10px;
+  letter-spacing: 0;
+  line-height: 1.45;
+  color: #c4d4b0;
+}
+.chronicle-readout ul:focus {
+  outline: 1px solid #c4d4b088;
+  outline-offset: 2px;
+}
+.journal-chronicle {
+  margin-top: 18px;
+}
+.journal-chronicle .eyebrow {
+  margin-bottom: 8px;
+}
 .weather-readout {
   display: flex;
   gap: 7px;
@@ -1033,9 +1067,16 @@ h1 em {
   .remain-slump-readout,
   .locked-return-readout,
   .precipitate-readout,
-  .trace-readout {
+  .trace-readout,
+  .chronicle-readout {
     font-size: 9px;
     max-width: min(280px, calc(100vw - 48px));
+  }
+  .chronicle-readout ul {
+    max-height: 7.5em;
+  }
+  .chronicle-readout li {
+    font-size: 9px;
   }
   .readout-values {
     font-size: 10px;

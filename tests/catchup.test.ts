@@ -190,6 +190,8 @@ describe('catch-up simulation', () => {
     expect(report.traces.length).toBeGreaterThan(0);
     expect(report.traces.length).toBeLessThanOrEqual(TRACE_MARK_CAP);
     expect(report.journal.lines.some((line) => line.includes('faint') || line.includes('faded'))).toBe(true);
+    expect(world.lineageChronicle.entries.length).toBeGreaterThan(0);
+    expect(world.lineageChronicle.entries.length).toBeLessThanOrEqual(24);
   }, 30_000);
 
   it('chunked catch-up matches the synchronous path', async () => {

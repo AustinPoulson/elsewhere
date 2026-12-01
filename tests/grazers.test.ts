@@ -77,6 +77,7 @@ function legacyPayload(world: World): string {
     seamAccrued: _seamAccrued,
     awayTraces: _awayTraces,
     shoreMemory: _shoreMemory,
+    lineageChronicle: _lineageChronicle,
     organisms,
     ...legacy
   } = world;

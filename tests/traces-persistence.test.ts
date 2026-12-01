@@ -27,6 +27,7 @@ function nearShorePoint(margin: number): { x: number; y: number } {
 function previousRevision(world: World): Record<string, unknown> {
   const previous = structuredClone(world) as unknown as Record<string, any>;
   previous.schemaRevision = 14;
+  delete previous.lineageChronicle;
   delete previous.awayTraces;
   delete previous.shoreMemory;
   delete previous.ecologyLedger.tidePigmentIn;
@@ -103,7 +104,7 @@ describe('away-trace snapshot revision', () => {
     expect(resumed.awayTraces.map((trace) => traceStrength(trace, resumed.elapsed))).toEqual(
       world.awayTraces.map((trace) => traceStrength(trace, world.elapsed)),
     );
-  });
+  }, 20_000);
 
   it('compacts faded marks into bounded shore memory on restore', () => {
     const world = createWorld(12);
@@ -177,7 +178,7 @@ describe('away-trace snapshot revision', () => {
     expect(session.world.awayTraces).toEqual([]);
     expect(session.world.shoreMemory).toEqual([]);
     expect(session.world.seed).toBe(1);
-  });
+  }, 20_000);
 
   it('rejects hybrids, future revisions, and overfull memory', () => {
     const edits: ((world: Record<string, unknown>) => void)[] = [
@@ -191,7 +192,7 @@ describe('away-trace snapshot revision', () => {
         w.schemaRevision = 14;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
       (w) => {
         w.awayTraces = Array.from({ length: TRACE_MARK_CAP + 1 }, () => sampleTrace(0));

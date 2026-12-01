@@ -7,6 +7,7 @@ import { SCHEMA_REVISION, type World } from '../src/world/types';
 function previousRevision(world: World): Record<string, unknown> {
   const previous = structuredClone(world) as unknown as Record<string, unknown>;
   previous.schemaRevision = 19;
+  delete previous.lineageChronicle;
   previous.organisms = world.organisms.filter((entry) => !inSea(entry.x, entry.y));
   previous.sediment = world.sediment.filter((entry) => !inSea(entry.x, entry.y));
   const ledger = previous.ecologyLedger as {
@@ -91,7 +92,7 @@ describe('tide snapshot revision', () => {
         w.schemaRevision = 19;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
       (w) => {
         (w.ecologyLedger as { tideArrivals: number }).tideArrivals = -1;

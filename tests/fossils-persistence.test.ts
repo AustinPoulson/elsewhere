@@ -8,6 +8,7 @@ import { SCHEMA_REVISION, type World } from '../src/world/types';
 function previousRevision(world: World): Record<string, unknown> {
   const previous = structuredClone(world) as unknown as Record<string, any>;
   previous.schemaRevision = 11;
+  delete previous.lineageChronicle;
   delete previous.fossils;
   delete previous.pools;
   delete previous.seamAccrued;
@@ -87,7 +88,7 @@ describe('fossil snapshot revision', () => {
         w.schemaRevision = 11;
       },
       (w) => {
-        w.schemaRevision = 23;
+        w.schemaRevision = 24;
       },
       (w) => {
         w.fossils[0].pigment = 1.3;

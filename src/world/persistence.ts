@@ -25,8 +25,13 @@ import {
   type World,
   type AwayTrace,
   type ShoreMemory,
+  type ChronicleEntry,
+  type ChronicleSummary,
+  type LineageChronicle,
+  CHRONICLE_ENTRY_CAP,
 } from './types';
 import { TRACE_MARK_CAP, TRACE_MEMORY_CAP, isAwayTraceKind, placeAwayTrace, settleAwayTraces } from './traces';
+import { emptyChronicle, isChronicleBasin, isChronicleCause, isChronicleKind, isChronicleSpecies } from './chronicle';
 import { MINERAL_SEAM } from './environment/mineral-seam';
 import { containingPool, inMouth, isAuthoredHabitat, linkedHabitat, shoreRho, syncTide } from './habitat';
 import { initializeGrazers } from './simulation';
@@ -541,6 +546,47 @@ function shoreMemory(value: unknown, elapsed: number): value is ShoreMemory {
   return new Set(value.kinds).size === value.kinds.length;
 }
 
+function chronicleSummary(value: unknown, elapsed: number): value is ChronicleSummary {
+  return (
+    record(value) &&
+    range(value.until, 0, elapsed + 1e-6) &&
+    integer(value.ended) &&
+    integer(value.returnedTide) &&
+    integer(value.returnedFounding) &&
+    integer(value.extinct) &&
+    (value.ended as number) +
+      (value.returnedTide as number) +
+      (value.returnedFounding as number) +
+      (value.extinct as number) >=
+      1
+  );
+}
+
+function chronicleEntry(value: unknown, elapsed: number): value is ChronicleEntry {
+  if (
+    !record(value) ||
+    !isChronicleKind(value.kind) ||
+    !isChronicleSpecies(value.species) ||
+    !range(value.at, 0, elapsed + 1e-6) ||
+    !integer(value.count, 1)
+  )
+    return false;
+  if (value.kind === 'ended') {
+    return isChronicleBasin(value.basin) && !('cause' in value);
+  }
+  if (value.kind === 'returned') {
+    return isChronicleBasin(value.basin) && isChronicleCause(value.cause);
+  }
+  return !('basin' in value) && !('cause' in value);
+}
+
+function lineageChronicle(value: unknown, elapsed: number): value is LineageChronicle {
+  if (!record(value)) return false;
+  if (value.summary !== null && !chronicleSummary(value.summary, elapsed)) return false;
+  if (!Array.isArray(value.entries) || value.entries.length > CHRONICLE_ENTRY_CAP) return false;
+  return value.entries.every((entry: unknown) => chronicleEntry(entry, elapsed));
+}
+
 function marlgrub(value: unknown, elapsed: number, nextId: number, withTraits = false, withLineage = false): boolean {
   const policy = SPECIES_CATALOG.marlgrub;
   if (withTraits && !traits(record(value) ? value.traits : undefined)) return false;
@@ -594,7 +640,8 @@ type RainbellLedger = Omit<Revision6Ledger, (typeof SILTSTITCHER_LEDGER_KEYS)[nu
 type ReedwellLedger = Omit<RainbellLedger, (typeof RAINBELL_LEDGER_KEYS)[number]>;
 type PrismLedger = Omit<ReedwellLedger, (typeof REEDWELL_LEDGER_KEYS)[number]>;
 type Revision18GlassLimpet = Omit<GlassLimpet, 'parentId' | 'nextBirthAt'>;
-type Revision21World = Omit<World, 'schemaRevision' | 'ecologyLedger'> & {
+type Revision22World = Omit<World, 'schemaRevision' | 'lineageChronicle'> & { schemaRevision: 22 };
+type Revision21World = Omit<Revision22World, 'schemaRevision' | 'ecologyLedger'> & {
   schemaRevision: 21;
   ecologyLedger: Revision21Ledger;
 };
@@ -959,7 +1006,7 @@ function migrateRevision20To21(previous: Revision20World): Revision21World {
   };
 }
 
-function migrateRevision21To22(previous: Revision21World): World {
+function migrateRevision21To22(previous: Revision21World): Revision22World {
   return {
     ...previous,
     schemaRevision: 22,
@@ -967,6 +1014,14 @@ function migrateRevision21To22(previous: Revision21World): World {
       ...previous.ecologyLedger,
       precipitated: 0,
     },
+  };
+}
+
+function migrateRevision22To23(previous: Revision22World): World {
+  return {
+    ...previous,
+    schemaRevision: 23,
+    lineageChronicle: emptyChronicle(),
   };
 }
 
@@ -997,13 +1052,13 @@ export function restoreWorld(input: string): World | null {
 
   if (
     (parsed.version === 3 &&
-      (!integer(parsed.schemaRevision, 1, 22) || !weatherCall(parsed.weatherCall, parsed.elapsed))) ||
+      (!integer(parsed.schemaRevision, 1, 23) || !weatherCall(parsed.weatherCall, parsed.elapsed))) ||
     (parsed.version !== 3 && ('schemaRevision' in parsed || 'weatherCall' in parsed || 'currents' in parsed))
   )
     return null;
   syncTide(parsed.elapsed as number);
   let currents: Current[] = [];
-  if (parsed.version === 3 && integer(parsed.schemaRevision, 2, 22)) {
+  if (parsed.version === 3 && integer(parsed.schemaRevision, 2, 23)) {
     if (
       !Array.isArray(parsed.currents) ||
       parsed.currents.length > MAX_CURRENTS ||
@@ -1013,7 +1068,8 @@ export function restoreWorld(input: string): World | null {
     currents = parsed.currents as Current[];
   } else if ('currents' in parsed) return null;
 
-  const precipitationRevision = parsed.version === 3 && parsed.schemaRevision === 22;
+  const chronicleRevision = parsed.version === 3 && parsed.schemaRevision === 23;
+  const precipitationRevision = parsed.version === 3 && (parsed.schemaRevision === 22 || chronicleRevision);
   const strandlineRevision = parsed.version === 3 && (parsed.schemaRevision === 21 || precipitationRevision);
   const tideRevision = parsed.version === 3 && (parsed.schemaRevision === 20 || strandlineRevision);
   const limpetLineageRevision = parsed.version === 3 && (parsed.schemaRevision === 19 || tideRevision);
@@ -1317,6 +1373,12 @@ export function restoreWorld(input: string): World | null {
     awayTraces = settled.traces;
     shoreMemoryEntries = settled.memory;
   } else if ('awayTraces' in parsed || 'shoreMemory' in parsed) return null;
+
+  let savedChronicle: LineageChronicle = emptyChronicle();
+  if (chronicleRevision) {
+    if (!lineageChronicle(parsed.lineageChronicle, parsed.elapsed as number)) return null;
+    savedChronicle = parsed.lineageChronicle as LineageChronicle;
+  } else if ('lineageChronicle' in parsed) return null;
 
   if (catchUpRevision) {
     if (!(parsed.lastSeenAt === null || integer(parsed.lastSeenAt, 0))) return null;
@@ -1690,36 +1752,45 @@ export function restoreWorld(input: string): World | null {
             ecologyLedger: { ...(parsed.ecologyLedger as Revision21Ledger) },
           }
         : migrateRevision20To21(revision20);
-    return precipitationRevision
+    const revision22: Revision22World = precipitationRevision
       ? {
           ...revision21,
           schemaRevision: 22,
           ecologyLedger: { ...(parsed.ecologyLedger as EcologyLedger) },
         }
       : migrateRevision21To22(revision21);
+    return chronicleRevision
+      ? {
+          ...revision22,
+          schemaRevision: 23,
+          lineageChronicle: savedChronicle,
+        }
+      : migrateRevision22To23(revision22);
   }
   let legacy: LegacyWorld = { ...ecology, version: parsed.version };
   if (legacy.version === 1) legacy = migrateV1ToV2(legacy);
-  return migrateRevision21To22(
-    migrateRevision20To21(
-      migrateRevision19To20(
-        migrateRevision18To19(
-          migrateRevision17To18(
-            migrateRevision16To17(
-              migrateRevision15To16(
-                migrateRevision14To15(
-                  migrateRevision13To14(
-                    migrateRevision12To13(
-                      migrateRevision11To12(
-                        migrateRevision10To11(
-                          migrateRevision9To10(
-                            migrateRevision8To9(
-                              migrateRevision7To8(
-                                migrateRevision6To7(
-                                  migrateRevision5To6(
-                                    migrateRevision4To5(
-                                      migrateRevision3To4(
-                                        migrateRevision2To3(migrateRevision1To2(migrateV2ToV3(legacy))),
+  return migrateRevision22To23(
+    migrateRevision21To22(
+      migrateRevision20To21(
+        migrateRevision19To20(
+          migrateRevision18To19(
+            migrateRevision17To18(
+              migrateRevision16To17(
+                migrateRevision15To16(
+                  migrateRevision14To15(
+                    migrateRevision13To14(
+                      migrateRevision12To13(
+                        migrateRevision11To12(
+                          migrateRevision10To11(
+                            migrateRevision9To10(
+                              migrateRevision8To9(
+                                migrateRevision7To8(
+                                  migrateRevision6To7(
+                                    migrateRevision5To6(
+                                      migrateRevision4To5(
+                                        migrateRevision3To4(
+                                          migrateRevision2To3(migrateRevision1To2(migrateV2ToV3(legacy))),
+                                        ),
                                       ),
                                     ),
                                   ),
