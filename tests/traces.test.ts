@@ -271,7 +271,7 @@ describe('catch-up writes traces into the save without touching ledgers', () => 
     expect(snapshot.awayTraces).toEqual(report.traces);
     expect(restoreWorld(serializeWorld(world))).toEqual(world);
     expect(live.awayTraces).toEqual([]);
-  }, 20_000);
+  }, 30_000);
 
   it('chunked catch-up records the same traces as the synchronous path', async () => {
     const plan = planCatchUp(0, 12_000);

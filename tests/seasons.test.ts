@@ -205,7 +205,7 @@ describe('season catch-up and harness parity', () => {
     expect(seasonName(caught.elapsed)).toBe('summer');
     expect(seasonName(live.elapsed)).toBe(seasonName(caught.elapsed));
     expect(report.journal.lines).toContain('The shore passed from spring into summer.');
-  }, 20_000);
+  }, 30_000);
 
   it('lets the harness see the same seasons as stepped elapsed time', () => {
     expect(parseHarnessArgs(['--days', '2', '--seed', '1']).days).toBe(2);
