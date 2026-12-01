@@ -115,16 +115,28 @@ function emptySeen(): Record<ChronicleSpecies, Record<ChronicleBasin, boolean>> 
   return seen;
 }
 
-function snapshot(world: World): LineageWatch {
+function occupancyOf(world: World): {
+  basins: Record<ChronicleSpecies, BasinCounts>;
+  totals: Record<ChronicleSpecies, number>;
+} {
   const basins = emptyBasins();
   const totals = emptyTotals();
-  const seen = emptySeen();
   for (const { species, bodies } of SPECIES_BODIES) {
     for (const body of bodies(world)) {
       const basin = chronicleBasinAt(body.x, body.y);
       basins[species][basin] += 1;
       totals[species] += 1;
-      seen[species][basin] = true;
+    }
+  }
+  return { basins, totals };
+}
+
+function snapshot(world: World): LineageWatch {
+  const { basins, totals } = occupancyOf(world);
+  const seen = emptySeen();
+  for (const species of CHRONICLE_SPECIES) {
+    for (const basin of CHRONICLE_BASINS) {
+      if (basins[species][basin] > 0) seen[species][basin] = true;
     }
   }
   for (const entry of world.lineageChronicle.entries) {
@@ -142,12 +154,15 @@ function watchOf(world: World): LineageWatch {
   return watch;
 }
 
-function adoptSnapshot(watch: LineageWatch, next: LineageWatch): void {
+function adoptOccupancy(
+  watch: LineageWatch,
+  next: { basins: Record<ChronicleSpecies, BasinCounts>; totals: Record<ChronicleSpecies, number> },
+): void {
   watch.basins = next.basins;
   watch.totals = next.totals;
   for (const species of CHRONICLE_SPECIES) {
     for (const basin of CHRONICLE_BASINS) {
-      if (next.seen[species][basin] || next.basins[species][basin] > 0) watch.seen[species][basin] = true;
+      if (next.basins[species][basin] > 0) watch.seen[species][basin] = true;
     }
   }
 }
@@ -221,7 +236,7 @@ function record(world: World, entry: ChronicleEntry): void {
 
 export function recordLineageEndings(world: World): void {
   const watch = watchOf(world);
-  const next = snapshot(world);
+  const next = occupancyOf(world);
   for (const species of CHRONICLE_SPECIES) {
     for (const basin of CHRONICLE_BASINS) {
       if (
@@ -239,12 +254,12 @@ export function recordLineageEndings(world: World): void {
       }
     }
   }
-  adoptSnapshot(watch, next);
+  adoptOccupancy(watch, next);
 }
 
 export function recordLineageReturns(world: World, cause: ChronicleCause): void {
   const watch = watchOf(world);
-  const next = snapshot(world);
+  const next = occupancyOf(world);
   for (const species of CHRONICLE_SPECIES) {
     for (const basin of CHRONICLE_BASINS) {
       if (watch.basins[species][basin] === 0 && next.basins[species][basin] > 0 && watch.seen[species][basin]) {
@@ -259,14 +274,13 @@ export function recordLineageReturns(world: World, cause: ChronicleCause): void 
       }
     }
   }
-  adoptSnapshot(watch, next);
+  adoptOccupancy(watch, next);
 }
 
 export function recordLineageExtinctions(world: World): void {
   const watch = watchOf(world);
-  const next = snapshot(world);
   for (const species of CHRONICLE_SPECIES) {
-    if (watch.startTotals[species] > 0 && next.totals[species] === 0) {
+    if (watch.startTotals[species] > 0 && watch.totals[species] === 0) {
       record(world, {
         kind: 'extinct',
         species,
@@ -275,7 +289,6 @@ export function recordLineageExtinctions(world: World): void {
       });
     }
   }
-  adoptSnapshot(watch, next);
 }
 
 function describeEntry(entry: ChronicleEntry): string {
